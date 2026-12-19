@@ -271,3 +271,288 @@ q = B.MaNV=N.MaNV ∧ B.MaHH=H.MaHH
       │  └─ N                 │  └─ π[MaNV] σ[MaNhom='N1'] N
       └─ H                    └─ π[MaHH,TenHH] H`]
 ]
+
+// Chỉ nối thêm bài để giữ nguyên khóa lưu bản nháp và dấu trang.
+const firstNewEssay = essays.length
+essays.push(
+['3','17–21, 42','Chuẩn hóa khoảng ngày và đếm đơn',
+'Cho DonHang(MaDon INT khóa chính, NgayLap DATETIME). Viết thủ tục nhận hai ngày theo thứ tự bất kỳ, trả lại hai mốc theo thứ tự tăng dần và số đơn trong khoảng, tính cả ngày cuối. Nếu thiếu một mốc, báo lỗi.',
+'Hai ngày vừa nhận vào vừa được chỉnh lại nên dùng INOUT. Số đơn chỉ cần trả ra nên dùng OUT.|Dùng biến tạm để không mất mốc đầu khi đổi chỗ. Trước khi so sánh phải kiểm tra cả hai mốc khác NULL.|Lọc từ đầu ngày nhỏ hơn đến trước ngày kế tiếp của mốc lớn hơn. COUNT(*) vẫn trả về 0 khi không có đơn.',
+`DELIMITER $$
+CREATE PROCEDURE DemDon(INOUT d1 DATE, INOUT d2 DATE, OUT so_don BIGINT)
+BEGIN
+  DECLARE tmp DATE;
+  IF d1 IS NULL OR d2 IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thieu ngay';
+  END IF;
+  IF d1 > d2 THEN
+    SET tmp = d1;
+    SET d1 = d2;
+    SET d2 = tmp;
+  END IF;
+  SELECT COUNT(*) INTO so_don FROM DonHang
+  WHERE NgayLap >= d1 AND NgayLap < d2 + INTERVAL 1 DAY;
+END$$
+DELIMITER ;
+SET @tu = '2026-03-31', @den = '2026-03-01';
+CALL DemDon(@tu, @den, @n);
+SELECT @tu, @den, @n;`,
+'Thử ba đơn lập lúc 00 giờ ngày 1/3, 23 giờ 59 ngày 31/3 và 00 giờ ngày 1/4. Sau lời gọi, hai mốc lần lượt là 1/3 và 31/3, số đơn bằng 2.'],
+['3','22, 34–35','Viết hoa đầu từ bằng vòng lặp',
+'Viết thủ tục INOUT chuẩn hóa chuỗi tên dài tối đa 255 ký tự. Bỏ khoảng trắng đầu cuối, giữ khoảng trắng bên trong, viết hoa chữ đầu mỗi từ sau khoảng trắng hoặc dấu gạch nối và viết thường các chữ còn lại. Giữ nguyên NULL.',
+'Chuyển chuỗi về chữ thường và TRIM một lần. Duyệt theo CHAR_LENGTH vì tên tiếng Việt có thể chứa ký tự nhiều byte.|Dùng cờ đầu từ, khởi tạo đúng. Sau mỗi ký tự, chỉ bật lại cờ nếu đó là khoảng trắng hoặc dấu gạch nối.|Ghép vào biến kết quả rồi gán lại tham số. Dùng VARCHAR(1) để giữ chính xác một dấu cách.',
+`DELIMITER $$
+CREATE PROCEDURE ChuanHoaTen(INOUT p_ten VARCHAR(255))
+BEGIN
+  DECLARE i INT DEFAULT 1;
+  DECLARE ky_tu VARCHAR(1);
+  DECLARE dau_tu BOOL DEFAULT TRUE;
+  DECLARE kq VARCHAR(255) DEFAULT '';
+  IF p_ten IS NOT NULL THEN
+    SET p_ten = LOWER(TRIM(p_ten));
+    WHILE i <= CHAR_LENGTH(p_ten) DO
+      SET ky_tu = SUBSTRING(p_ten, i, 1);
+      SET kq = CONCAT(kq, IF(dau_tu, UPPER(ky_tu), ky_tu));
+      SET dau_tu = ky_tu IN (' ', '-');
+      SET i = i + 1;
+    END WHILE;
+    SET p_ten = kq;
+  END IF;
+END$$
+DELIMITER ;
+SET @ten = '  nGUYỄN  THỊ mai-aNH  ';
+CALL ChuanHoaTen(@ten);
+SELECT @ten;`,
+'Kết quả là “Nguyễn  Thị Mai-Anh” với hai dấu cách giữa Nguyễn và Thị. Thử thêm chuỗi rỗng và NULL. Dùng LENGTH theo byte có thể khiến vòng lặp chạy thừa.'],
+['3','26–32, 50–55','Xếp hạng khách và tính thời gian giao hàng',
+'Cho Khach(MaKH INT khóa chính, HanMuc DECIMAL, QuocGia VARCHAR). Trả về hạng PLATINUM nếu hạn mức trên 50.000, GOLD nếu từ 10.000 đến 50.000, còn lại SILVER. Hạn mức NULL ghi CHUA_XET. Giao tại USA mất 2 ngày, Canada 3 ngày, nơi khác 5 ngày. Mã không tồn tại trả KHONG_CO và NULL.',
+'Tra theo khóa chính để SELECT INTO trả tối đa một dòng. Dùng NOT FOUND để phân biệt thiếu khách với khách có hạn mức NULL.|Dùng IF theo ngưỡng giảm dần. Mốc 50.000 còn thuộc GOLD, trong khi 10.000 đã thuộc GOLD.|Dùng CASE đơn cho quốc gia. Không tính ngày vận chuyển nếu không tìm thấy khách.',
+`DELIMITER $$
+CREATE PROCEDURE TraKhach(IN p_ma INT, OUT hang VARCHAR(12), OUT ngay INT)
+BEGIN
+  DECLARE hm DECIMAL(15,2);
+  DECLARE qg VARCHAR(100);
+  DECLARE tim_thay BOOL DEFAULT TRUE;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET tim_thay = FALSE;
+  SELECT HanMuc, QuocGia INTO hm, qg FROM Khach WHERE MaKH = p_ma;
+  IF NOT tim_thay THEN
+    SET hang = 'KHONG_CO', ngay = NULL;
+  ELSE
+    IF hm IS NULL THEN SET hang = 'CHUA_XET';
+    ELSEIF hm > 50000 THEN SET hang = 'PLATINUM';
+    ELSEIF hm >= 10000 THEN SET hang = 'GOLD';
+    ELSE SET hang = 'SILVER';
+    END IF;
+    CASE qg
+      WHEN 'USA' THEN SET ngay = 2;
+      WHEN 'Canada' THEN SET ngay = 3;
+      ELSE SET ngay = 5;
+    END CASE;
+  END IF;
+END$$
+DELIMITER ;
+CALL TraKhach(7, @hang, @ngay);
+SELECT @hang, @ngay;`,
+'Khách 7 có hạn mức 50.000 tại Canada phải nhận GOLD và 3. Khách có hạn mức NULL ở USA nhận CHUA_XET và 2. Mã thiếu trả KHONG_CO và NULL.'],
+['3','53–59','Đăng ký học và bắt lỗi trùng khóa',
+'Bảng DangKy(MaSV INT, MaMH INT) chỉ có khóa chính ghép (MaSV, MaMH). Viết thủ tục đăng ký một môn, trả DA_THEM nếu thành công và DA_DANG_KY nếu cặp này đã tồn tại. Các lỗi khác phải được chuyển đến người gọi.',
+'Để khóa chính quyết định tính duy nhất. Nếu hai phiên cùng đăng ký, chỉ kiểm tra tồn tại trước khi chèn sẽ không đủ.|Giới hạn handler trong khối chứa INSERT và chỉ bắt mã trùng khóa 1062. Dùng EXIT để bỏ qua lệnh đặt trạng thái thành công nếu lỗi xảy ra.|Gọi hai lần với cùng cặp mã, kiểm tra cả trạng thái lẫn số dòng trong bảng.',
+`DELIMITER $$
+CREATE PROCEDURE GhiDanh(IN p_sv INT, IN p_mh INT, OUT kq VARCHAR(20))
+BEGIN
+  DECLARE EXIT HANDLER FOR 1062 SET kq = 'DA_DANG_KY';
+  INSERT INTO DangKy(MaSV, MaMH) VALUES (p_sv, p_mh);
+  SET kq = 'DA_THEM';
+END$$
+DELIMITER ;
+CALL GhiDanh(15, 3, @kq);
+SELECT @kq;
+CALL GhiDanh(15, 3, @kq);
+SELECT @kq;
+SELECT COUNT(*) FROM DangKy WHERE MaSV = 15 AND MaMH = 3;`,
+'Với bảng rỗng, hai lần gọi cho DA_THEM rồi DA_DANG_KY, số dòng là 1. Nếu thay EXIT bằng CONTINUE mà vẫn giữ SET cuối, trạng thái lỗi sẽ bị ghi đè.'],
+['3','63–74','Lưu lịch sử khi đơn giá thay đổi',
+'Cho SanPham(MaSP INT khóa chính cố định, TenSP, Gia DECIMAL cho phép NULL) và LichSuGia(MaSP, GiaCu, GiaMoi, LucDoi). Viết trigger ghi đúng một dòng cho mỗi sản phẩm đổi giá, kể cả chuyển từ NULL sang giá cụ thể hoặc ngược lại. Sửa riêng tên không được ghi lịch sử.',
+'Cần ghi sau khi cập nhật nên chọn AFTER UPDATE FOR EACH ROW. Dùng OLD và NEW để lấy hai phiên bản.|Phép so sánh <> cho UNKNOWN khi có NULL. Dùng toán tử bằng an toàn với NULL là <=> rồi phủ định để phát hiện thay đổi.|Thử cập nhật nhiều sản phẩm trong một câu. Mỗi dòng có giá thực sự thay đổi mới sinh nhật ký.',
+`DELIMITER $$
+CREATE TRIGGER TheoDoiGia AFTER UPDATE ON SanPham
+FOR EACH ROW
+BEGIN
+  IF NOT (OLD.Gia <=> NEW.Gia) THEN
+    INSERT INTO LichSuGia(MaSP, GiaCu, GiaMoi, LucDoi)
+    VALUES (NEW.MaSP, OLD.Gia, NEW.Gia, CURRENT_TIMESTAMP);
+  END IF;
+END$$
+DELIMITER ;
+UPDATE SanPham SET Gia = 120 WHERE MaSP IN (1, 2, 3);
+SELECT MaSP, GiaCu, GiaMoi FROM LichSuGia ORDER BY MaSP;`,
+'Với ba giá ban đầu 100, NULL và 120, bảng lịch sử rỗng sẽ nhận đúng hai dòng cho mã 1 và 2. Chạy lại cùng lệnh không được tạo thêm dòng.'],
+['4','3–8, 32–36','Đặt hàng và trừ tồn kho đồng thời',
+'Cho các bảng InnoDB Kho(MaHH INT khóa chính, Ton INT), Don(MaDon INT tự tăng khóa chính, MaKH INT) và ChiTiet(MaDon, MaHH, SoLuong). Viết thủ tục đặt một mặt hàng. Nếu số lượng không dương, hàng không tồn tại, không đủ tồn hoặc tạo chi tiết lỗi, không được để lại đơn dở dang.',
+'Thủ tục tự quản lý một giao dịch độc lập. Khai báo EXIT HANDLER để ROLLBACK và báo lại ngoại lệ.|Trừ bằng một UPDATE có điều kiện Ton >= p_sl. Đọc ngay ROW_COUNT() để phát hiện thất bại kể cả khi không có lỗi SQL.|Tạo đơn sau khi giữ được hàng. Lấy LAST_INSERT_ID() của kết nối hiện tại, thêm chi tiết rồi mới COMMIT.',
+`DELIMITER $$
+CREATE PROCEDURE DatMotHang(IN p_kh INT, IN p_hh INT, IN p_sl INT)
+BEGIN
+  DECLARE v_don INT;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN ROLLBACK; RESIGNAL; END;
+  START TRANSACTION;
+  IF p_sl IS NULL OR p_sl <= 0 OR p_kh IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thong tin khong hop le';
+  END IF;
+  UPDATE Kho SET Ton = Ton - p_sl WHERE MaHH = p_hh AND Ton >= p_sl;
+  IF ROW_COUNT() <> 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khong du hang';
+  END IF;
+  INSERT INTO Don(MaKH) VALUES (p_kh);
+  SET v_don = LAST_INSERT_ID();
+  INSERT INTO ChiTiet(MaDon, MaHH, SoLuong) VALUES (v_don, p_hh, p_sl);
+  COMMIT;
+  SELECT v_don AS MaDon;
+END$$
+DELIMITER ;
+CALL DatMotHang(5, 10, 3);`,
+'Kho có 5 sản phẩm mã 10. Hai yêu cầu cùng mua 3 chỉ được phép có một yêu cầu thành công. Tồn còn 2 và chỉ có một đơn. MAX(MaDon) không xác định chắc chắn đơn của phiên đang gọi.'],
+['4','23–31','Tìm lịch tuần tự tương đương của ba giao dịch',
+'Cho Bien(SoHieu CHAR(1) khóa chính, GiaTri INT) ban đầu A = 10, B = 5. Lịch r1(A) w1(A) r3(B) w3(B) r2(A) w2(A) r2(B) w2(B). T1 cộng 2 vào A, T3 nhân đôi B, T2 trừ 1 ở cả A và B. Xác định mọi thứ tự tuần tự tương đương theo xung đột và viết SQL mô phỏng một thứ tự.',
+'Trên A, ghi của T1 đứng trước đọc và ghi của T2, tạo cạnh T1 → T2. Trên B, tương tự có T3 → T2.|Không có cạnh giữa T1 và T3 vì hai giao dịch tác động hai dòng khác nhau. T2 phải đứng cuối nên có hai thứ tự là T1, T3, T2 hoặc T3, T1, T2.|Chọn thứ tự thứ hai để viết SQL. Giữ hai cập nhật của T2 trong cùng một giao dịch. Giả sử cả hai dòng tồn tại và mọi câu lệnh thành công.',
+`-- T3
+START TRANSACTION;
+UPDATE Bien SET GiaTri = GiaTri * 2 WHERE SoHieu = 'B';
+COMMIT;
+-- T1
+START TRANSACTION;
+UPDATE Bien SET GiaTri = GiaTri + 2 WHERE SoHieu = 'A';
+COMMIT;
+-- T2
+START TRANSACTION;
+UPDATE Bien SET GiaTri = GiaTri - 1 WHERE SoHieu = 'A';
+UPDATE Bien SET GiaTri = GiaTri - 1 WHERE SoHieu = 'B';
+COMMIT;
+SELECT * FROM Bien ORDER BY SoHieu;`,
+'A = 10 + 2 − 1 = 11 và B = 5 × 2 − 1 = 9. Chỉ thử một bộ số không đủ chứng minh khả tuần tự. Kết luận dựa vào đồ thị ưu tiên.'],
+['4','32–39','Hoàn tác riêng phần quà tặng bằng SAVEPOINT',
+'Trong bảng InnoDB KhoQua(Ma INT khóa chính, Ton INT NOT NULL), mã 1 là hàng chính, mã 2 và 3 là một cặp quà. Xuất 1 hàng chính nếu còn. Chỉ tặng khi còn đủ cả hai quà. Nếu thiếu bất kỳ quà nào, giữ lần xuất hàng chính và hủy mọi thay đổi ở quà. Lỗi SQL phải hủy toàn bộ.',
+'Trừ hàng chính có điều kiện và báo lỗi nếu không có hàng. Đặt mốc sau khi trừ thành công.|Dùng một UPDATE cho cả hai mã quà. Do Ma là khóa chính và Ton giảm 1, ROW_COUNT() bằng 2 đúng khi lấy đủ cặp.|Nếu chỉ lấy được một hoặc không có quà, quay về mốc. Sau đó COMMIT để giữ phần hàng chính. Khác với thiếu quà, ngoại lệ SQL đi qua handler hủy toàn bộ.',
+`DELIMITER $$
+CREATE PROCEDURE XuatKemQua()
+BEGIN
+  DECLARE so_qua INT;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN ROLLBACK; RESIGNAL; END;
+  START TRANSACTION;
+  UPDATE KhoQua SET Ton = Ton - 1 WHERE Ma = 1 AND Ton > 0;
+  IF ROW_COUNT() <> 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Het hang chinh';
+  END IF;
+  SAVEPOINT da_xuat;
+  UPDATE KhoQua SET Ton = Ton - 1 WHERE Ma IN (2, 3) AND Ton > 0;
+  SET so_qua = ROW_COUNT();
+  IF so_qua <> 2 THEN
+    ROLLBACK TO SAVEPOINT da_xuat;
+  END IF;
+  COMMIT;
+END$$
+DELIMITER ;
+CALL XuatKemQua();
+SELECT Ma, Ton FROM KhoQua ORDER BY Ma;`,
+'Với tồn (5, 3, 0), kết quả phải là (4, 3, 0). Nếu tồn ban đầu (5, 3, 1), kết quả là (4, 2, 0). Thử hàng chính bằng 0 để kiểm tra nhánh lỗi.'],
+['4','16–20, 40–42','Quan sát hai lần đọc ở hai mức cô lập',
+'Cho bảng InnoDB BangGia(Ma INT khóa chính, Gia INT) với mã 1 có giá 100. Dùng hai kết nối A và B để dự đoán và kiểm tra hai lần SELECT cùng dòng ở READ COMMITTED và REPEATABLE READ. Giữa hai lần đọc, B tăng giá 30 và COMMIT. Không có phiên khác ghi.',
+'Mở hai cửa sổ dùng hai kết nối khác nhau vào cùng CSDL. Chạy tuần tự từng khối tại phiên được chú thích. SELECT thường của A không dùng FOR UPDATE.|Ở READ COMMITTED, mỗi SELECT nhất quán lấy ảnh chụp mới. Tại REPEATABLE READ, lần đọc nhất quán đầu tiên xác lập ảnh chụp cho các lần sau.|Để hai lượt thử độc lập, đưa giá về 100 trong một giao dịch đã cam kết trước khi bắt đầu lượt hai.',
+`-- Lượt 1, phiên A
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+START TRANSACTION;
+SELECT Gia FROM BangGia WHERE Ma = 1;
+-- Phiên B
+START TRANSACTION;
+UPDATE BangGia SET Gia = Gia + 30 WHERE Ma = 1;
+COMMIT;
+-- Phiên A
+SELECT Gia FROM BangGia WHERE Ma = 1;
+COMMIT;
+
+-- Khôi phục dữ liệu thử, phiên B
+START TRANSACTION;
+UPDATE BangGia SET Gia = 100 WHERE Ma = 1;
+COMMIT;
+-- Lượt 2, phiên A
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+START TRANSACTION;
+SELECT Gia FROM BangGia WHERE Ma = 1;
+-- Phiên B
+START TRANSACTION;
+UPDATE BangGia SET Gia = Gia + 30 WHERE Ma = 1;
+COMMIT;
+-- Phiên A
+SELECT Gia FROM BangGia WHERE Ma = 1;
+COMMIT;`,
+'Phiên A thấy 100 rồi 130 ở lượt 1, thấy 100 rồi 100 ở lượt 2. Sau COMMIT của A, một giao dịch mới đọc được 130. Chạy toàn bộ đoạn trong một kết nối sẽ làm sai thí nghiệm.'],
+['8','6–9, 16–19','Tìm phim có diễn viên sinh năm 1960',
+'Cho MovieStar(name khóa chính, birthdate DATE) và StarsIn(title, starName). Liệt kê mỗi tên phim đúng một lần nếu có ít nhất một diễn viên sinh năm 1960. Viết hai cách sử dụng IN và JOIN, chỉ ra vị trí đẩy điều kiện lọc trong cây.',
+'Điều kiện sinh năm 1960 chỉ cần MovieStar. Dùng khoảng ngày từ 1/1/1960 đến trước 1/1/1961 để không phải trích năm từ từng dòng.|Giữ name sau khi lọc để đối chiếu với starName. Có thể kiểm tra tập tên bằng IN hoặc nối trong theo tên diễn viên.|Nhiều diễn viên có thể đóng cùng một phim. Cả hai cách đều cần DISTINCT trên title để đáp ứng yêu cầu mỗi tên phim một lần.',
+`SELECT DISTINCT s.title
+FROM StarsIn s
+WHERE s.starName IN (
+  SELECT m.name FROM MovieStar m
+  WHERE m.birthdate >= '1960-01-01' AND m.birthdate < '1961-01-01'
+);
+
+SELECT DISTINCT s.title
+FROM StarsIn s JOIN MovieStar m ON s.starName = m.name
+WHERE m.birthdate >= '1960-01-01' AND m.birthdate < '1961-01-01';`,
+'Phim A có hai diễn viên sinh trong năm 1960, phim B chỉ có diễn viên sinh ngày 01/01/1961. Mỗi truy vấn chỉ trả một dòng A. Không kết luận JOIN nhanh hơn nếu chưa xem kế hoạch.',
+`p = birthdate ≥ 1960-01-01 ∧ birthdate < 1961-01-01
+k = starName = name
+π[title]                  π[title]
+└─ σ[p ∧ k]               └─ ⋈[k]
+   └─ ×                      ├─ StarsIn
+      ├─ StarsIn             └─ π[name]
+      └─ MovieStar               └─ σ[p] MovieStar`],
+['8','12–14, 18–19','Đẩy phép chọn qua UNION và xử lý phủ định',
+'Cho hai bảng KhoBac và KhoNam cùng lược đồ (MaHH INT, Ton INT NOT NULL, Ngung INT NOT NULL). Ngung chỉ nhận 0 hoặc 1. Tìm các mã hàng còn bán ở ít nhất một kho, mỗi mã xuất hiện một lần. Một dòng bị loại nếu Ton <= 0 hoặc Ngung = 1. Viết dạng lọc sau hợp rồi tối ưu bằng luật tương đương.',
+'Phủ định cả điều kiện loại. Theo De Morgan, NOT (Ton <= 0 OR Ngung = 1) tương đương Ton > 0 AND Ngung <> 1.|Phép chọn phân phối qua phép hợp. Lọc ngay trên từng kho rồi mới chiếu MaHH vì sau đó không cần Ton và Ngung nữa.|Dùng UNION để loại trùng toàn bộ mã. Nếu dùng UNION ALL mà không có DISTINCT ngoài, một mã ở cả hai kho có thể xuất hiện hai lần.',
+`-- Lọc sau hợp
+SELECT DISTINCT MaHH FROM (
+  SELECT MaHH, Ton, Ngung FROM KhoBac
+  UNION
+  SELECT MaHH, Ton, Ngung FROM KhoNam
+) AS k
+WHERE NOT (Ton <= 0 OR Ngung = 1);
+
+-- Đẩy lọc và chiếu xuống từng nhánh
+SELECT MaHH FROM KhoBac WHERE Ton > 0 AND Ngung <> 1
+UNION
+SELECT MaHH FROM KhoNam WHERE Ton > 0 AND Ngung <> 1;`,
+'Mã 1 hợp lệ ở cả hai kho vẫn chỉ có một dòng. Mã 2 hết ở Bắc nhưng còn ở Nam vẫn được lấy. Mã 3 có tồn nhưng bị ngừng ở cả hai nơi thì bị loại.',
+`p = Ton > 0 ∧ Ngung <> 1
+π[MaHH]                ∪
+└─ σ[p]                ├─ π[MaHH]
+   └─ ∪                │  └─ σ[p] KhoBac
+      ├─ KhoBac        └─ π[MaHH]
+      └─ KhoNam           └─ σ[p] KhoNam`],
+['8','19–27','Ước lượng chi phí và chọn thứ tự nối',
+'Cho KhachHang K(MaKH khóa chính, Tinh), HoaDon H(MaHD khóa chính, MaKH, NgayLap) và DongHD D(MaHD, MaHH, SL). Tính tổng số lượng từng mặt hàng của khách ở Huế trong năm 2026. Có 10.000 khách, 5% ở Huế, 100.000 hóa đơn, 20% thuộc năm 2026 và mỗi đơn có 4 dòng. Giả sử phân bố đều, độc lập và mọi khóa ngoại đều khớp. So chi phí hai thứ tự nối nếu chỉ đếm số dòng đầu ra của từng phép nối trước GROUP BY.',
+'Lọc K còn 500 khách, H còn 20.000 hóa đơn. Gọi hai tập đã lọc là K1 và H1. Khi nối chúng, ước lượng 5% của 20.000 hóa đơn thuộc khách ở Huế.|P1 nối K1 với H1 được 1.000 dòng, sau đó nối D được 4.000 dòng. Tổng theo mô hình đề bài là 5.000. P2 nối H1 với D được 80.000 dòng, sau đó nối K1 còn 4.000. Tổng là 84.000.|Chọn P1 theo tiêu chí đã cho. Viết SQL có đủ điều kiện, SUM theo MaHH và dùng EXPLAIN để xem kế hoạch thật. Thứ tự viết JOIN không ép MySQL chọn P1.',
+`EXPLAIN SELECT d.MaHH, SUM(d.SL) AS TongSL
+FROM KhachHang k JOIN HoaDon h ON h.MaKH = k.MaKH
+JOIN DongHD d ON d.MaHD = h.MaHD
+WHERE k.Tinh = 'Huế'
+  AND h.NgayLap >= '2026-01-01' AND h.NgayLap < '2027-01-01'
+GROUP BY d.MaHH;
+
+SELECT d.MaHH, SUM(d.SL) AS TongSL
+FROM KhachHang k JOIN HoaDon h ON h.MaKH = k.MaKH
+JOIN DongHD d ON d.MaHD = h.MaHD
+WHERE k.Tinh = 'Huế'
+  AND h.NgayLap >= '2026-01-01' AND h.NgayLap < '2027-01-01'
+GROUP BY d.MaHH;`,
+'Hai phương án đều có 4.000 dòng trước khi nhóm. Chênh lệch chi phí giản lược là 79.000 dòng. Không xem đây là số mili giây hay số lần đọc đĩa, và chưa thể suy ra số mã hàng khác nhau.',
+`P2                            P1
+GROUP BY MaHH                 GROUP BY MaHH
+└─ ⋈[MaKH] 4.000              └─ ⋈[MaHD] 4.000
+   ├─ K1                         ├─ ⋈[MaKH] 1.000
+   └─ ⋈[MaHD] 80.000             │  ├─ K1
+      ├─ H1                      │  └─ H1
+      └─ D                       └─ D`]
+)

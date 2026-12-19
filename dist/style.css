@@ -225,3 +225,16 @@ dialog .title{margin-bottom:14px}
  .mobileIndex{display:flex;color:var(--blue)}
  .mobileIndex select{font-size:.91rem;height:46px;padding:0 38px;width:100%;font-weight:600}
 }
+.side .newFilter{border-radius:9px;padding:9px 10px;gap:8px;color:var(--text);background:var(--soft);margin-bottom:10px;font-size:.88rem}
+.newFilter small{color:var(--blue);font-weight:640}
+.newFilter .switch{background:var(--muted);margin-left:auto;width:30px;height:18px;border-radius:16px;padding:3px}
+.switch:after{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white}
+.side .newFilter[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.newFilter[aria-pressed=true] .switch{background:#2258e6}
+.newFilter[aria-pressed=true] .switch:after{transform:translateX(12px)}
+@media(min-width:821px){
+ .practice .side{display:flex;flex-direction:column}
+ .practice .side>*{flex-shrink:0}
+ .practice .grid,.practice .elist{overflow-y:auto;scrollbar-width:thin;flex-shrink:1;min-height:144px;overscroll-behavior:contain}
+ .practice .grid{padding:3px 5px;position:relative}
+}

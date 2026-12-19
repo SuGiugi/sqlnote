@@ -36,6 +36,23 @@ const library=new Map([...notes.map(n=>[n.id,[0,n.title,n.ch]]),...questions.map
 let saved=read('saved',[]).filter(id=>library.has(id)),dark=read('dark',false)
 let page=0,ci=3,term='',mode=0,expanded=new Set(['n3-0']),essay=read('essay',0)
 const quiz=read('quiz',{scope:'all',pos:0,answers:{},done:false,retry:null})
+// Mã lưu trữ không phụ thuộc thứ tự hiển thị theo slide.
+const orderedQuestions=questions.slice().sort((a,b)=>a.ch-b.ch||parseInt(a.slides)-parseInt(b.slides))
+const essayOrder=essays.map((_,i)=>i).sort((a,b)=>essays[a][0]-essays[b][0]||parseInt(essays[a][1])-parseInt(essays[b][1]))
+let newEssaysOnly=read('newEssaysOnly',false) && essay>=firstNewEssay
+if(!quiz.bankVersion){
+ const original=questions.slice(0,firstNewQuestion).filter(q=>quiz.scope==='all'||q.ch===quiz.scope)
+ if(!quiz.retry){
+  const current=original[quiz.pos]
+  quiz.pos=quiz.done?pool().findIndex(q=>!(q.id in quiz.answers)):pool().indexOf(current)
+  quiz.pos=Math.max(0,quiz.pos)
+  quiz.done=false
+ }
+ quiz.bankVersion=2
+}
+function newFilter(id,on,n,label){
+ return `<button class="newFilter" id="${id}" aria-pressed="${!!on}"><span>${label} mới</span><small>${n}</small><span class="switch"></span></button>`
+}
 const main=$('main'),modal=$('#library')
 function theme(){
  document.documentElement.classList.toggle('dark',dark)
@@ -58,8 +75,8 @@ function jump(id){
  modal.close()
  const [p]=library.get(id)
  if(p===0){ci=notes.find(n=>n.id===id).ci;term='';mode=0;expanded=new Set([id])}
- if(p===1){const q=+id.slice(1);if(!pool().some(v=>v.id===q)){quiz.retry=null;quiz.scope='all'}quiz.done=false;quiz.pos=pool().findIndex(v=>v.id===q)}
- if(p===2)essay=+id.slice(1)
+ if(p===1){const q=+id.slice(1);if(!pool().some(v=>v.id===q)){quiz.retry=null;quiz.scope='all';quiz.onlyNew=false}quiz.done=false;quiz.pos=pool().findIndex(v=>v.id===q)}
+ if(p===2){essay=+id.slice(1);if(essay<firstNewEssay)newEssaysOnly=false}
  if(page!==p)history.pushState(null,'','#'+pages[p][0])
  render()
  if(!p)document.getElementById(id).scrollIntoView({block:'start'})
@@ -106,8 +123,11 @@ function refreshNotes(reset=false){
   ${open?`<div class="body">${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
+function questionSet(scope){
+ return orderedQuestions.filter(q=>(!quiz.onlyNew||q.id>=firstNewQuestion)&&(scope==='all'||q.ch===scope))
+}
 function pool(){
- return quiz.retry?quiz.retry.map(id=>questions[id]):questions.filter(q=>quiz.scope==='all'||q.ch===quiz.scope)
+ return quiz.retry?quiz.retry.map(id=>questions[id]):questionSet(quiz.scope)
 }
 function quizPage(){
  const {pos,scope,answers,done,retry}=quiz,group=pool(),q=group[pos]
@@ -115,7 +135,7 @@ function quizPage(){
  const wrong=group.filter(v=>v.key!==answers[v.id])
  put('quiz',quiz)
  main.innerHTML=hero('Trắc nghiệm <em>MySQL</em>','Luyện tập theo chương','<p>Chọn một đáp án để xem giải thích và đối chiếu với slide.</p>')+
- `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2><div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questions.filter(q=>k==='all'||k===q.ch).length} câu</small></button>`).join('')}</div>
+ `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2>${newFilter('newQuestions',quiz.onlyNew,questions.length-firstNewQuestion,'Chỉ luyện câu')}<div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questionSet(k).length} câu</small></button>`).join('')}</div>
  <div class="stats"><strong>${retry?'Ôn lại':'Tiến độ'}</strong>${answered.length}/${group.length} câu</div><progress max="${group.length}" value="${answered.length}"></progress>
  <div class="grid">${group.map((v,i)=>`<button aria-label="Câu ${i+1}${v.id in answers?(answers[v.id]===v.key?', đúng':', sai'):''}" class="${i===pos&&!done?'active ':''}${v.id in answers?(answers[v.id]===v.key?'good':'bad'):''}" data-pos="${i}">${i+1}</button>`).join('')}</div>
  <button class="reset" id="reset">${ico('repeat',17)}Làm lại bộ câu hỏi</button></aside><section id="task" class="panel task">`+
@@ -127,26 +147,36 @@ function quizPage(){
  <div class="foot"><button class="secondary" data-pos="${pos-1}" ${pos?'':'disabled'}>Câu trước</button><strong>${score} đúng · ${answered.length-score} sai</strong><button class="primary" id="next">${answered.length===group.length?'Xem kết quả':pos===group.length-1?'Câu chưa làm':'Câu tiếp'}</button></div>`)+
  '</section></div>'
  const btn=$('.grid .active')
- if(btn && innerWidth<=820)$('.grid').scrollLeft=btn.offsetLeft-$('.grid').offsetLeft-90
+ if(btn){
+  const grid=$('.grid')
+  if(innerWidth<=820)grid.scrollLeft=btn.offsetLeft-grid.offsetLeft-90
+  else grid.scrollTop=btn.offsetTop-grid.offsetTop-grid.clientHeight/2+17
+ }
 }
 function essayPage(){
  const [ch,slides,title,problem,steps,sql,test,tree]=essays[essay]
+ const list=essayOrder.filter(i=>!newEssaysOnly||i>=firstNewEssay)
+ const index=list.indexOf(essay)
  put('essay',essay)
+ put('newEssaysOnly',newEssaysOnly)
  main.innerHTML=hero('Tự luận <em>MySQL</em>','Thiết kế truy vấn','<p>Đọc đề, chọn cách giải và tự viết SQL trước khi đối chiếu bài mẫu.</p>')+
- `<div class="layout practice"><aside class="panel side"><h2>${ico('list')}Bài tự luận mẫu</h2><div class="elist">${essays.map(([c,,t],i)=>(c!==essays[i-1]?.[0]?`<strong>Chương ${c}</strong>`:'')+`<button data-essay="${i}" class="${i===essay?'chosen':''}">${t}</button>`).join('')}</div></aside>
+ `<div class="layout practice"><aside class="panel side"><h2>${ico('list')}Bài tự luận mẫu</h2>${newFilter('newEssays',newEssaysOnly,essays.length-firstNewEssay,'Chỉ xem bài')}<div class="elist">${list.map((i,k)=>{
+   const [c,,t]=essays[i]
+   return (c!==essays[list[k-1]]?.[0]?`<strong>Chương ${c}</strong>`:'')+`<button data-essay="${i}" class="${i===essay?'chosen':''}">${t}</button>`
+ }).join('')}</div></aside>
  <section class="panel task" id="task">
- <div class="title"><strong class="blue">Bài ${essay+1} / ${essays.length} · Chương ${ch}</strong>${mark('e'+essay)}</div>
+ <div class="title"><strong class="blue">Bài ${index+1} / ${list.length} · Chương ${ch}</strong>${mark('e'+essay)}</div>
  <h2>${title}</h2>${source(ch,slides)}
  <h3>Đề bài</h3><p>${esc(problem)}</p>
  <details open><summary>Hướng giải ${ico('down')}</summary><ol>${steps.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
  <h3><label for="draft">Bài làm của bạn</label></h3><textarea id="draft" spellcheck="false" placeholder="-- Viết truy vấn MySQL tại đây..."></textarea>
  <small>Nháp lưu trên trình duyệt này. Trang không thực thi SQL.</small>
  <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
- <div class="foot"><button class="secondary" data-essay="${essay-1}" ${essay?'':'disabled'}>Bài trước</button><button class="primary" data-essay="${(essay+1)%essays.length}">${essay===essays.length-1?'Về bài đầu':'Bài tiếp theo'}</button></div></section></div>`
+ <div class="foot"><button class="secondary" data-essay="${list[index-1]??essay}" ${index?'':'disabled'}>Bài trước</button><button class="primary" data-essay="${list[(index+1)%list.length]}">${index===list.length-1?'Về bài đầu':'Bài tiếp theo'}</button></div></section></div>`
  $('#draft').value=read('draft'+essay,'')
  $('#draft').oninput=e=>put('draft'+essay,e.target.value)
  const active=$('.elist .chosen')
- const box=innerWidth<=820?$('.elist'):$('aside')
+ const box=$('.elist')
  box.scrollTop+=active.getBoundingClientRect().top-box.getBoundingClientRect().top-54
 }
 function render(){
@@ -189,6 +219,15 @@ document.addEventListener('click',async e=>{
  if(d.note){
   if(expanded.has(d.note))expanded.delete(d.note);else expanded.add(d.note)
   refreshNotes();document.querySelector('[data-note="'+d.note+'"]').focus({preventScroll:true})
+ }
+ if(b.id==='newQuestions'){
+  Object.assign(quiz,{onlyNew:!quiz.onlyNew,retry:null,pos:0,done:false})
+  showTask()
+ }
+ if(b.id==='newEssays'){
+  newEssaysOnly=!newEssaysOnly
+  if(newEssaysOnly&&essay<firstNewEssay)essay=essayOrder.find(i=>i>=firstNewEssay&&essays[i][0]===essays[essay][0])
+  showTask()
  }
  if(d.scope){Object.assign(quiz,{scope:d.scope,pos:0,retry:null,done:false});showTask()}
  if(d.pos){quiz.pos=+d.pos;quiz.done=false;showTask()}
