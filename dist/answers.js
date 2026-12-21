@@ -316,13 +316,13 @@ function patternFor(key,id){
 function answerPanel(q,choice){
  const key=topicById[q.id], ok=choice===q.key
  const extension=['graph','sum'].includes(key)||[28,45,51,55,66,71,73].includes(q.id)
- return hint(q.explanation,(ok?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key]+' · '+esc(q.options[q.key]),ok)
+ const syntax=quizSyntax[key]
+ return (syntax?syntaxFirst(syntax):patternFor(key,q.id).replace('<details ','<details open '))
+  +hint(q.explanation,(ok?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key]+' · '+esc(q.options[q.key]),ok)
   +glossary([...studyTopics[key].slice(0,-1),extraTerms[q.id]],extension?'Kiến thức bổ sung cho câu vận dụng':'Thuật ngữ trong câu')
-  +patternFor(key,q.id)
+  +(syntax && (answerExamples[q.id] || ['param','sum','cursor','date','join','union'].includes(key))?patternFor(key,q.id):'')
 }
 function essayKnowledge(i){
  const key=essayTopics[i]
  return glossary([...(key?studyTopics[key].slice(0,-1):[]),essayTerms[i]],key?'Kiến thức áp dụng trong lời giải':'Thuật ngữ trong bài Lab')
 }
-const notePatterns={'n3-0':'proc','n3-3':'loops','n3-4':'fn','n3-5':'cursor','n3-6':'handler','n3-7':'trigger','n3-8':'event','n4-2':'level','n4-4':'txn','n4-5':'save','n4-6':'lock'}
-

@@ -119,7 +119,7 @@ function review(){
 }
 function filtered(){
  const words=normalize(term.trim()).split(/\s+/)
- return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===caseTopic?caseForms.flat().join(" "):n.id===ifNote.id?[ifForms,ifExtras].flat(2).join(" "):n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
+ return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,...syntaxCards[n.id],n.id===caseTopic?caseForms.flat().join(" "):n.id===ifNote.id?[ifForms,ifExtras].flat(2).join(" "):n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
 }
 function refreshNotes(reset=false){
  let items=filtered(),search=!!term.trim()
@@ -133,7 +133,7 @@ function refreshNotes(reset=false){
  $('#cards').innerHTML=items.map(n=>{
   const open=expanded.has(n.id)
   return `<article class="panel note ${open?'open':''}" id="${n.id}"><div class="heading"><button class="toggle" data-note="${n.id}" aria-expanded="${open}"><span class="number">${n.num}</span><span>${esc(n.title)}</span></button>${mark(n.id)}<button class="square caret" aria-label="${open?'Thu gọn':'Mở mục'}" data-note="${n.id}">${ico('down')}</button></div>
-  ${open?`<div class="body">${n.id===caseTopic?caseGuide(n):n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${mode!==1&&notePatterns[n.id]?patternFor(notePatterns[n.id]):''}${source(n.ch,n.slides)}</div>`:''}</article>`
+  ${open?`<div class="body">${mode===1?'':syntaxFirst(n.id)+'<h3>Giải thích và ví dụ</h3>'}${n.id===caseTopic?caseGuide(n):n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
@@ -185,7 +185,7 @@ function essayPage(){
  <details open><summary>Hướng giải ${ico('down')}</summary><ol>${steps.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
  <h3><label for="draft">Bài làm của bạn</label></h3><textarea id="draft" spellcheck="false" placeholder="-- Viết truy vấn MySQL tại đây..."></textarea>
  <small>Nháp lưu trên trình duyệt này. Trang không thực thi SQL.</small>
- <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${essayKnowledge(essay)}${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
+ <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${syntaxFirst(essaySyntax[essay])}${essayKnowledge(essay)}${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
  <div class="foot"><button class="secondary" data-essay="${list[index-1]??essay}" ${index?'':'disabled'}>Bài trước</button><button class="primary" data-essay="${list[(index+1)%list.length]}">${index===list.length-1?'Về bài đầu':'Bài tiếp theo'}</button></div></section></div>`
  $('#draft').value=read('draft'+essay,'')
  $('#draft').oninput=e=>put('draft'+essay,e.target.value)

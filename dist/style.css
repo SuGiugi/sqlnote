@@ -276,3 +276,13 @@ dialog .title{margin-bottom:14px}
 .pattern summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--blue);padding:12px 0}
 .pattern p{font-size:14px;line-height:1.55}
 .hint>div{min-width:0;overflow-wrap:anywhere}
+.syntax-first{min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:16px}
+.syntax-first .code{margin-bottom:10px}
+.syntax-first small{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+.syntax-first h3{font-size:15px;margin:16px 0 10px;color:var(--ink)}
+.syntax-first dl{margin:0;background:var(--soft);padding:0 15px;border-radius:12px}
+.syntax-first dl>div{display:grid;grid-template-columns:minmax(100px,26%) 1fr;gap:12px;padding:12px 0;font-size:14px;line-height:1.6}
+.syntax-first dl>div+div{border-top:1px solid var(--line)}
+.syntax-first dt{color:var(--blue);font-weight:650}
+.syntax-first dd{margin:0;color:var(--text)}
+@media(max-width:690px){.syntax-first dl>div{grid-template-columns:1fr;gap:3px}}
