@@ -251,3 +251,18 @@ dialog .title{margin-bottom:14px}
 @media(max-width:960px){nav{gap:10px}nav a{font-size:.88rem;gap:5px}}
 @media(max-width:820px){.labmenu{display:grid;grid-template-columns:1fr 1fr}.labmenu button:first-of-type{grid-column:1/-1}.labmenu button{padding:7px;font-size:.8rem}.labmenu .tile{display:none}}
 @media(max-width:650px){nav{gap:0}nav a{font-size:clamp(.69rem,3.1vw,.84rem)}nav a svg{display:none}#labBody .title{flex-wrap:wrap}#labBody h2{font-size:1.05rem}}
+.variables{overflow-wrap:anywhere}
+.variables .vrow{border-top:1px solid var(--line);padding-top:12px}
+.vrow code,.variables a{color:var(--blue);font-weight:600}
+.variables a{display:inline;text-decoration:underline}
+.variables details,.variables .hint{margin:14px 0}
+.variables .vrow p{margin:4px 0 13px}
+#variableTrace{padding:14px;border-radius:12px;border:1px solid var(--line)}
+#variableTrace p{margin:0}
+.vsteps,.vvalues{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.vsteps button{padding:8px;border-radius:8px;justify-content:center;font-size:.85rem}
+.vsteps button[aria-pressed=true]{background:var(--blue);color:var(--paper)}
+.vvalues{grid-template-columns:repeat(3,1fr);text-align:center;margin:14px 0}
+.vvalues div{padding:8px 0;border-radius:9px;background:var(--soft)}
+.vvalues strong{display:block;color:var(--blue);font-size:1.25rem}
+@media(max-width:650px){.vsteps{grid-template-columns:1fr 1fr}.vvalues code{font-size:.8rem}}

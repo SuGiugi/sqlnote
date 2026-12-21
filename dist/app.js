@@ -110,7 +110,7 @@ function review(){
 }
 function filtered(){
  const words=normalize(term.trim()).split(/\s+/)
- return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
+ return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===variableTopic?[variableTypes,directions,variableExamples].flat(2).join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
 }
 function refreshNotes(reset=false){
  let items=filtered(),search=!!term.trim()
@@ -124,7 +124,7 @@ function refreshNotes(reset=false){
  $('#cards').innerHTML=items.map(n=>{
   const open=expanded.has(n.id)
   return `<article class="panel note ${open?'open':''}" id="${n.id}"><div class="heading"><button class="toggle" data-note="${n.id}" aria-expanded="${open}"><span class="number">${n.num}</span><span>${esc(n.title)}</span></button>${mark(n.id)}<button class="square caret" aria-label="${open?'Thu gọn':'Mở mục'}" data-note="${n.id}">${ico('down')}</button></div>
-  ${open?`<div class="body">${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}${source(n.ch,n.slides)}</div>`:''}</article>`
+  ${open?`<div class="body">${n.id===variableTopic?variableGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
@@ -185,11 +185,14 @@ function essayPage(){
  box.scrollTop+=active.getBoundingClientRect().top-box.getBoundingClientRect().top-54
 }
 function render(){
+ const variables=location.hash==='#bien'
+ if(variables){ci=3;mode=0;term='';expanded=new Set([variableTopic])}
  page=Math.max(0,pages.findIndex(p=>location.hash==='#'+p[0]))
  $('nav').innerHTML=pages.map(([h,icon,label],i)=>`<a href="#${h}" ${i===page?'aria-current="page"':''}>${ico(icon)}${label}</a>`).join('')
  document.title=pages[page][2]+' MySQL · SQLNote'
  ;[review,quizPage,essayPage,labPage][page]()
  window.scrollTo(0,0)
+ if(variables)document.getElementById(variableTopic).scrollIntoView()
 }
 function showTask(){
  ;(page===1?quizPage:essayPage)()
@@ -199,6 +202,10 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button')
  if(!b)return
  const d=b.dataset
+ if(d.stage){
+  $('#variableTrace').innerHTML=variableStep(+d.stage)
+  document.querySelector('[data-stage="'+d.stage+'"]').focus({preventScroll:true})
+ }
  if(b.id==='theme'){dark=!dark;put('dark',dark);theme()}
  if(b.id==='saved')viewSaved()
  if(b.id==='dismiss')modal.close()
