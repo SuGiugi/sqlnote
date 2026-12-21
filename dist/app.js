@@ -30,7 +30,7 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('sqlnote.'+k))??f}
 function put(k,v){try{localStorage.setItem('sqlnote.'+k,JSON.stringify(v))}catch{toast('Không thể lưu trên trình duyệt này.')}}
 let timer
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('show'),2300)}
-const pages=[['on-tap','book','Tổng ôn'],['trac-nghiem','quiz','Trắc nghiệm'],['tu-luan','pen','Tự luận']]
+const pages=[['on-tap','book','Tổng ôn'],['trac-nghiem','quiz','Trắc nghiệm'],['tu-luan','pen','Tự luận'],['lab','database','Lab Sakila']]
 const notes=chapters.flatMap(([ch,,,icon,items],ci)=>items.map(([slides,title,summary,sql,trap,lang],i)=>({id:'n'+ci+'-'+i,ch,ci,slides,title,summary,sql,trap,lang,num:ci===3?'3.'+[1,1,2,2,3,4,5,6,7][i]:ci===1?'2.'+[1,2,2,2,3][i]:ci===2?(i===5?'2.5':'2.4'):ch+'.'+(i+1)})))
 const library=new Map([...notes.map(n=>[n.id,[0,n.title,n.ch]]),...questions.map(q=>['q'+q.id,[1,q.title,q.ch]]),...essays.map(([c,,t],i)=>['e'+i,[2,t,c]])])
 let saved=read('saved',[]).filter(id=>library.has(id)),dark=read('dark',false)
@@ -38,8 +38,9 @@ let page=0,ci=3,term='',mode=0,expanded=new Set(['n3-0']),essay=read('essay',0)
 const quiz=read('quiz',{scope:'all',pos:0,answers:{},done:false,retry:null})
 // Mã lưu trữ không phụ thuộc thứ tự hiển thị theo slide.
 const orderedQuestions=questions.slice().sort((a,b)=>a.ch-b.ch||parseInt(a.slides)-parseInt(b.slides))
-const essayOrder=essays.map((_,i)=>i).sort((a,b)=>essays[a][0]-essays[b][0]||parseInt(essays[a][1])-parseInt(essays[b][1]))
-let newEssaysOnly=read('newEssaysOnly',false) && essay>=firstNewEssay
+const essayOrder=essays.map((_,i)=>i).sort((a,b)=>(a>=labStart||b>=labStart)?a-b:essays[a][0]-essays[b][0]||parseInt(essays[a][1])-parseInt(essays[b][1]))
+let labOnly=read('labEssaysOnly',false) && essay>=labStart
+let slidesOnly=read('newEssaysOnly',false)&&essay>=firstNewEssay&&essay<labStart
 if(!quiz.bankVersion){
  const original=questions.slice(0,firstNewQuestion).filter(q=>quiz.scope==='all'||q.ch===quiz.scope)
  if(!quiz.retry){
@@ -51,7 +52,7 @@ if(!quiz.bankVersion){
  quiz.bankVersion=2
 }
 function newFilter(id,on,n,label){
- return `<button class="newFilter" id="${id}" aria-pressed="${!!on}"><span>${label} mới</span><small>${n}</small><span class="switch"></span></button>`
+ return `<button class="newFilter" id="${id}" aria-pressed="${!!on}"><span>${label}${id==='newQuestions'?' mới':''}</span><small>${n}</small><span class="switch"></span></button>`
 }
 const main=$('main'),modal=$('#library')
 function theme(){
@@ -68,7 +69,7 @@ function updateSaved(){
 }
 function viewSaved(){
  modal.innerHTML=`<div class="title"><h2>Đã lưu (${saved.length})</h2><button class="square" id="dismiss" aria-label="Đóng">${ico('x')}</button></div>`+
- (saved.map(id=>{const [p,t,ch]=library.get(id);return `<div class="savedrow"><button data-goto="${id}"><small>${pages[p][2]} · Chương ${ch}</small>${esc(t)}</button>${mark(id)}</div>`}).join('')||'<p>Nhấn biểu tượng dấu trang ở một mục ôn tập, câu hỏi hoặc bài tự luận để lưu vào đây.</p>')
+ (saved.map(id=>{const [p,t,ch]=library.get(id);return `<div class="savedrow"><button data-goto="${id}"><small>${pages[p][2]} · ${sectionLabel(ch)}</small>${esc(t)}</button>${mark(id)}</div>`}).join('')||'<p>Nhấn biểu tượng dấu trang ở một mục ôn tập, câu hỏi hoặc bài tự luận để lưu vào đây.</p>')
  if(!modal.open)modal.showModal()
 }
 function jump(id){
@@ -76,7 +77,7 @@ function jump(id){
  const [p]=library.get(id)
  if(p===0){ci=notes.find(n=>n.id===id).ci;term='';mode=0;expanded=new Set([id])}
  if(p===1){const q=+id.slice(1);if(!pool().some(v=>v.id===q)){quiz.retry=null;quiz.scope='all';quiz.onlyNew=false}quiz.done=false;quiz.pos=pool().findIndex(v=>v.id===q)}
- if(p===2){essay=+id.slice(1);if(essay<firstNewEssay)newEssaysOnly=false}
+ if(p===2){essay=+id.slice(1);if(essay<labStart)labOnly=false;if(essay>=labStart||essay<firstNewEssay)slidesOnly=false}
  if(page!==p)history.pushState(null,'','#'+pages[p][0])
  render()
  if(!p)document.getElementById(id).scrollIntoView({block:'start'})
@@ -90,7 +91,10 @@ function code(sql,lang='SQL'){
  return `<div class="code"><div><strong>${ico('code',17)}${lang}</strong><button data-copy>${ico('copy',16)}Sao chép</button></div><pre tabindex="0"><code>${sql.split('\n').map(l=>`<span class="line">${lang==='SQL'?highlight(l):esc(l)}</span>`).join('\n')}</code></pre></div>`
 }
 function hint(t,title='Bẫy thường gặp',ok=false){return `<div class="hint ${ok?'ok':''}">${ico(ok?'tick':'warn',20)}<div><strong>${title}</strong><div>${esc(t)}</div></div></div>`}
-function source(ch,slides){return `<small class="source">${chapters.find(c=>c[0]===ch)[2]}.pptx · Slide ${slides}</small>`}
+function sectionLabel(ch){return ch.startsWith('Lab')?ch:'Chương '+ch}
+function source(ch,slides){
+ if(ch.startsWith('Lab'))return `<small class="source">${labs[Number(ch.slice(-1))-1][0]}.pdf · Câu ${slides}</small><a class="labback" href="#lab">${ico('database',16)} Xem hướng dẫn ${ch}</a>`
+ return `<small class="source">${chapters.find(c=>c[0]===ch)[2]}.pptx · Slide ${slides}</small>`}
 function hero(title,sub,extra){
  return `<section class="hero ${page?'mini':''}"><div class="intro"><div class="eyebrow">${ico('cap',21)}${sub}</div><h1>${title}</h1>${extra}</div><img src="database.svg" alt=""></section>`
 }
@@ -155,17 +159,18 @@ function quizPage(){
 }
 function essayPage(){
  const [ch,slides,title,problem,steps,sql,test,tree]=essays[essay]
- const list=essayOrder.filter(i=>!newEssaysOnly||i>=firstNewEssay)
+ if(essay>=labStart)labSection=Number(ch.slice(-1))
+ const list=essayOrder.filter(i=>labOnly?i>=labStart:!slidesOnly||(i>=firstNewEssay&&i<labStart))
  const index=list.indexOf(essay)
  put('essay',essay)
- put('newEssaysOnly',newEssaysOnly)
+ put('labEssaysOnly',labOnly);put('newEssaysOnly',slidesOnly)
  main.innerHTML=hero('Tự luận <em>MySQL</em>','Thiết kế truy vấn','<p>Đọc đề, chọn cách giải và tự viết SQL trước khi đối chiếu bài mẫu.</p>')+
- `<div class="layout practice"><aside class="panel side"><h2>${ico('list')}Bài tự luận mẫu</h2>${newFilter('newEssays',newEssaysOnly,essays.length-firstNewEssay,'Chỉ xem bài')}<div class="elist">${list.map((i,k)=>{
+ `<div class="layout practice"><aside class="panel side"><h2>${ico('list')}Bài tự luận mẫu</h2>${newFilter('labOnly',labOnly,essays.length-labStart,'Chỉ xem bài Lab')}${newFilter('newEssays',slidesOnly,labStart-firstNewEssay,'Bài mới theo slide')}<div class="elist">${list.map((i,k)=>{
    const [c,,t]=essays[i]
-   return (c!==essays[list[k-1]]?.[0]?`<strong>Chương ${c}</strong>`:'')+`<button data-essay="${i}" class="${i===essay?'chosen':''}">${t}</button>`
+   return (c!==essays[list[k-1]]?.[0]?`<strong>${sectionLabel(c)}</strong>`:'')+`<button data-essay="${i}" class="${i===essay?'chosen':''}">${t}</button>`
  }).join('')}</div></aside>
  <section class="panel task" id="task">
- <div class="title"><strong class="blue">Bài ${index+1} / ${list.length} · Chương ${ch}</strong>${mark('e'+essay)}</div>
+ <div class="title"><strong class="blue">Bài ${index+1} / ${list.length} · ${sectionLabel(ch)}</strong>${mark('e'+essay)}</div>
  <h2>${title}</h2>${source(ch,slides)}
  <h3>Đề bài</h3><p>${esc(problem)}</p>
  <details open><summary>Hướng giải ${ico('down')}</summary><ol>${steps.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
@@ -183,7 +188,7 @@ function render(){
  page=Math.max(0,pages.findIndex(p=>location.hash==='#'+p[0]))
  $('nav').innerHTML=pages.map(([h,icon,label],i)=>`<a href="#${h}" ${i===page?'aria-current="page"':''}>${ico(icon)}${label}</a>`).join('')
  document.title=pages[page][2]+' MySQL · SQLNote'
- ;[review,quizPage,essayPage][page]()
+ ;[review,quizPage,essayPage,labPage][page]()
  window.scrollTo(0,0)
 }
 function showTask(){
@@ -204,6 +209,11 @@ document.addEventListener('click',async e=>{
   if(modal.open)viewSaved()
  }
  if(d.goto)jump(d.goto)
+ if(d.lab){labSection=+d.lab;labPage();if(innerWidth<=820||$('#labBody').getBoundingClientRect().top<0)$('#labBody').scrollIntoView()}
+ if(d.solve){labOnly=true;slidesOnly=false;jump('e'+d.solve)}
+ if(b.id==='zoomSchema')$('#schemaModal').showModal()
+ if(b.id==='hideSchema')$('#schemaModal').close()
+ if(d.zoom)$('#schemaModal img').style.width=d.zoom+'%'
  if('copy' in d){
   const t=b.closest('.code').querySelector('code').textContent
   try{await navigator.clipboard.writeText(t);toast('Đã sao chép')}catch{
@@ -225,8 +235,14 @@ document.addEventListener('click',async e=>{
   showTask()
  }
  if(b.id==='newEssays'){
-  newEssaysOnly=!newEssaysOnly
-  if(newEssaysOnly&&essay<firstNewEssay)essay=essayOrder.find(i=>i>=firstNewEssay&&essays[i][0]===essays[essay][0])
+  slidesOnly=!slidesOnly;labOnly=false
+  if(slidesOnly&&(essay<firstNewEssay||essay>=labStart))essay=essayOrder.find(i=>i>=firstNewEssay&&i<labStart&&essays[i][0]===essays[essay][0])??firstNewEssay
+  showTask()
+ }
+ if(b.id==='labOnly'){
+  slidesOnly=false
+  labOnly=!labOnly
+  if(labOnly&&essay<labStart)essay=labStart
   showTask()
  }
  if(d.scope){Object.assign(quiz,{scope:d.scope,pos:0,retry:null,done:false});showTask()}
