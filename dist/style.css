@@ -266,3 +266,4 @@ dialog .title{margin-bottom:14px}
 .vvalues div{padding:8px 0;border-radius:9px;background:var(--soft)}
 .vvalues strong{display:block;color:var(--blue);font-size:1.25rem}
 @media(max-width:650px){.vsteps{grid-template-columns:1fr 1fr}.vvalues code{font-size:.8rem}}
+#ifTrace .vsteps{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}

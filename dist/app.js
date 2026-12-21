@@ -33,7 +33,7 @@ function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');cl
 const pages=[['on-tap','book','Tổng ôn'],['trac-nghiem','quiz','Trắc nghiệm'],['tu-luan','pen','Tự luận'],['lab','database','Lab Sakila']]
 const notes=chapters.flatMap(([ch,,,icon,items],ci)=>items.map(([slides,title,summary,sql,trap,lang],i)=>({id:'n'+ci+'-'+i,ch,ci,slides,title,summary,sql,trap,lang,num:ci===3?'3.'+[1,1,2,2,3,4,5,6,7][i]:ci===1?'2.'+[1,2,2,2,3][i]:ci===2?(i===5?'2.5':'2.4'):ch+'.'+(i+1)})))
 // Giữ mã các mục cũ để dấu trang tiếp tục hoạt động.
-notes.splice(notes.findIndex(n=>n.id===variableTopic)+1,0,parameterNote)
+notes.splice(notes.findIndex(n=>n.id===variableTopic)+1,0,parameterNote,ifNote)
 const library=new Map([...notes.map(n=>[n.id,[0,n.title,n.ch]]),...questions.map(q=>['q'+q.id,[1,q.title,q.ch]]),...essays.map(([c,,t],i)=>['e'+i,[2,t,c]])])
 let saved=read('saved',[]).filter(id=>library.has(id)),dark=read('dark',false)
 let page=0,ci=3,term='',mode=0,expanded=new Set(['n3-0']),essay=read('essay',0)
@@ -112,7 +112,7 @@ function review(){
 }
 function filtered(){
  const words=normalize(term.trim()).split(/\s+/)
- return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
+ return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===ifNote.id?[ifForms,ifExtras].flat(2).join(" "):n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
 }
 function refreshNotes(reset=false){
  let items=filtered(),search=!!term.trim()
@@ -126,7 +126,7 @@ function refreshNotes(reset=false){
  $('#cards').innerHTML=items.map(n=>{
   const open=expanded.has(n.id)
   return `<article class="panel note ${open?'open':''}" id="${n.id}"><div class="heading"><button class="toggle" data-note="${n.id}" aria-expanded="${open}"><span class="number">${n.num}</span><span>${esc(n.title)}</span></button>${mark(n.id)}<button class="square caret" aria-label="${open?'Thu gọn':'Mở mục'}" data-note="${n.id}">${ico('down')}</button></div>
-  ${open?`<div class="body">${n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
+  ${open?`<div class="body">${n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
@@ -187,7 +187,7 @@ function essayPage(){
  box.scrollTop+=active.getBoundingClientRect().top-box.getBoundingClientRect().top-54
 }
 function render(){
- const variables=location.hash==='#bien'?variableTopic:location.hash==='#tham-so'?parameterTopic:null
+ const variables=location.hash==='#if-else'?ifNote.id:location.hash==='#bien'?variableTopic:location.hash==='#tham-so'?parameterTopic:null
  if(variables){ci=3;mode=0;term='';expanded=new Set([variables])}
  page=Math.max(0,pages.findIndex(p=>location.hash==='#'+p[0]))
  $('nav').innerHTML=pages.map(([h,icon,label],i)=>`<a href="#${h}" ${i===page?'aria-current="page"':''}>${ico(icon)}${label}</a>`).join('')
@@ -204,6 +204,10 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button')
  if(!b)return
  const d=b.dataset
+ if(d.limit){
+  $('#ifTrace').innerHTML=limitResult(+d.limit)
+  $('#ifTrace [aria-pressed="true"]').focus({preventScroll:true})
+ }
  if(d.scopeStep){
   $('#scopeTrace').innerHTML=scopeStep(+d.scopeStep)
   $('#scopeTrace [aria-pressed="true"]').focus({preventScroll:true})
