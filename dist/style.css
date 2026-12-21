@@ -257,8 +257,8 @@ dialog .title{margin-bottom:14px}
 .variables a{display:inline;text-decoration:underline}
 .variables details,.variables .hint{margin:14px 0}
 .variables .vrow p{margin:4px 0 13px}
-#variableTrace{padding:14px;border-radius:12px;border:1px solid var(--line)}
-#variableTrace p{margin:0}
+:is(#variableTrace,#scopeTrace){padding:14px;border-radius:12px;border:1px solid var(--line)}
+:is(#variableTrace,#scopeTrace) p{margin:0}
 .vsteps,.vvalues{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .vsteps button{padding:8px;border-radius:8px;justify-content:center;font-size:.85rem}
 .vsteps button[aria-pressed=true]{background:var(--blue);color:var(--paper)}

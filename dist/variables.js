@@ -1,10 +1,33 @@
 const variableTopic='n3-1'
+const parameterTopic='n3-params'
+const parameterNote={
+ id:parameterTopic,ch:'3',ci:3,num:'3.1',slides:'17–22',
+ title:'Tham số thủ tục IN, OUT và INOUT',
+ summary:'Tham số tồn tại trong một lần gọi thủ tục. Các khối con có thể đọc tham số nếu tên không bị che. IN, OUT và INOUT quy định chiều truyền giá trị giữa bên gọi và thủ tục.',
+ sql:`DELIMITER $$
+CREATE PROCEDURE ThuThamSo(IN p_x INT, INOUT p_tong INT, OUT p_cu INT)
+BEGIN
+  DECLARE v_cu INT DEFAULT p_tong;
+  SET p_x = p_x + 1;
+  SET p_cu = v_cu;
+  SET p_tong = v_cu + p_x;
+END$$
+DELIMITER ;
+SET @x = 5, @tong = 7, @cu = 99;
+CALL ThuThamSo(@x, @tong, @cu);
+SELECT @x, @tong, @cu;`,trap:'Nếu tham số tên customer_id, WHERE customer_id = customer_id có thể so tham số với chính nó và lấy mọi dòng khi tham số khác NULL. Viết WHERE r.customer_id = p_customer_id. Tiền tố p_ cho tham số và v_ cho biến cục bộ là quy ước tự chọn. Dấu @ thực sự đổi loại biến.'
+}
 const variableTypes=[
- ['v_tong','DECLARE v_tong INT DEFAULT 0;','Biến cục bộ dùng để tính tạm. Khối khai báo và các khối con nhìn thấy nó từ chỗ khai báo đến END tương ứng. Mỗi lần vào khối, biến được khởi tạo lại. Không ghi DEFAULT thì giá trị ban đầu là NULL.'],
- ['p_ma','IN p_ma INT','Tham số của lần gọi hiện tại. Dùng được trong thân thủ tục và các khối con. Thủ tục khác được gọi bằng CALL chỉ nhận giá trị bạn truyền vào, không tự thấy biến cục bộ của bên gọi.'],
- ['@tong','SET @tong = 7;','Biến người dùng thuộc một kết nối. Có thể dùng trong và ngoài thủ tục trên cùng kết nối, không cần DECLARE. Đóng kết nối thì mất. Hai kết nối cùng tài khoản có hai biến @tong riêng.'],
- ['@@SESSION','SELECT @@SESSION.autocommit;','Biến hệ thống của phiên. Giá trị này điều khiển hành vi của MySQL cho kết nối hiện tại. SET SESSION chỉ đổi biến cho phiên hiện tại nếu biến cho phép thay đổi.'],
- ['@@GLOBAL','SELECT @@GLOBAL.autocommit;','Biến hệ thống cấp máy chủ. Với autocommit, giá trị toàn cục là mặc định cho phiên mới. Đổi nó không viết lại autocommit của phiên đang mở. Không phải biến nào cũng có cả hai phạm vi.']
+ ['Biến cục bộ','DECLARE x INT DEFAULT 10;','Khối BEGIN … END','Được dùng từ chỗ khai báo đến END tương ứng và trong các khối con nếu tên không bị che. Mỗi lần vào khối, MySQL khởi tạo lại biến. Không có DEFAULT thì giá trị đầu là NULL.'],
+ ['Biến người dùng','SET @x = 100;','Một kết nối','Không cần DECLARE. Dùng được trong và ngoài thủ tục trên cùng kết nối. Trước lần gán đầu tiên, @x là NULL. Giá trị còn sau CALL và mất khi kết nối đóng.'],
+ ['Biến hệ thống phiên','SELECT @@SESSION.autocommit;','Một kết nối','MySQL định nghĩa sẵn tên và kiểu. Với biến cho phép sửa ở mức phiên, SET SESSION chỉ đổi cấu hình của kết nối đang dùng.'],
+ ['Biến hệ thống toàn cục','SELECT @@GLOBAL.autocommit;','Máy chủ','Các kết nối đọc cùng giá trị toàn cục. Với autocommit, phiên mới lấy giá trị mặc định này khi kết nối. Phiên đang mở giữ giá trị SESSION riêng. SET GLOBAL cần quyền phù hợp và thường không giữ thay đổi sau khi khởi động lại.']
+]
+const scopeSteps=[
+ ['Vào khối cha','10','—','100','DECLARE tạo x cục bộ bằng 10. Biến @x đã được gán 100 trước CALL. Dấu gạch ngang nghĩa là biến chưa hoặc không còn tồn tại.'],
+ ['Trong khối con','10','20','120','Tên x trong phép cộng trỏ đến biến gần nhất, có giá trị 20. SET chỉ ghi vào @x nên @x thành 100 + 20 = 120. SELECT đầu tiên trả 20.'],
+ ['Sau END con','10','—','120','Biến x của khối con hết phạm vi. Tên x lại trỏ đến biến ngoài. SELECT thứ hai trả 10 và 120.'],
+ ['Sau CALL','—','—','120','Cả hai biến cục bộ đã hết phạm vi. SELECT @x trả 120. Gọi lại thủ tục mà không gán lại @x sẽ cho 140.']
 ]
 const directions=[
  ['IN','Nhận giá trị','Không chép lại','Truyền 5, biến hoặc biểu thức. Đây là chế độ mặc định.'],
@@ -64,12 +87,34 @@ function variableStep(i){
  return `<div class="vsteps">${variableSteps.map(([t],k)=>`<button data-stage="${k}" aria-pressed="${k===i}">${k+1}. ${t}</button>`).join('')}</div>
  <div aria-live="polite"><div class="vvalues">${values.map((v,j)=>`<div><code>${names[j]}</code><strong>${v}</strong></div>`).join('')}</div><p>${note}</p></div>`
 }
+function scopeStep(i){
+ const [stage,outer,inner,user,why]=scopeSteps[i]
+ return `<div class="vsteps">${scopeSteps.map(([t],k)=>`<button data-scope-step="${k}" aria-pressed="${k===i}">${k+1}. ${t}</button>`).join('')}</div>
+ <div aria-live="polite"><div class="vvalues">${['x cha','x con','@x'].map((name,k)=>`<div><code>${name}</code><strong>${[outer,inner,user][k]}</strong></div>`).join('')}</div><p>${why}</p></div>`
+}
 function variableGuide(n){
  if(mode===1)return hint(n.trap)+variableExamples.map(([t,,,b])=>hint(b,t)).join('')
  if(mode===2)return code(n.sql)+variableExamples.map(([t,,sql])=>`<h3>${t}</h3>${code(sql)}`).join('')
  return `<div class="variables"><p>${n.summary}</p>
- <h3>Chọn biến theo nơi cần dùng</h3>
- ${variableTypes.map(([name,syntax,desc])=>`<div class="vrow"><code>${esc(syntax)}</code><p>${desc}</p></div>`).join('')}
+ <h3>So sánh bốn loại biến trong MySQL</h3>
+ ${variableTypes.map(([name,syntax,scope,desc])=>`<div class="vrow"><strong>${name}</strong> · ${scope}<br><code>${esc(syntax)}</code><p>${desc}</p></div>`).join('')}
+ ${hint(n.trap)}
+ <h3>Quy tắc khi đọc và viết thủ tục</h3>
+ <ol><li>Đặt DECLARE ở đầu mỗi khối, trước SET, SELECT và các lệnh thực thi khác. Khai báo biến và điều kiện trước cursor, sau cùng mới khai báo handler.</li>
+ <li>Khối con dùng được biến của khối cha. Nếu con khai báo lại cùng tên, tên đó trỏ tới biến con cho đến END của khối con. Không khai báo trùng tên trong cùng khối.</li>
+ <li>Thủ tục khác do bạn gọi không tự nhìn thấy biến cục bộ của bên gọi. Hãy truyền giá trị qua <a href="#tham-so">tham số</a>.</li>
+ <li>Dùng SET để gán, SELECT … INTO để lấy dữ liệu vào biến. Khởi tạo biến cộng dồn bằng 0 vì NULL + 1 vẫn là NULL.</li></ol>
+ <h3>Thử đoán kết quả khi x và @x cùng xuất hiện</h3>
+ ${code(n.sql)}
+ <section id="scopeTrace">${scopeStep(0)}</section>
+ <h3>Kiểm tra các trường hợp dễ nhầm</h3>
+ ${variableExamples.map(([title,desc,sql,test])=>`<details><summary>${title}${ico('down')}</summary><p>${desc}</p>${code(sql)}${hint(test,'Đối chiếu',true)}</details>`).join('')}
+ <p>Tài liệu MySQL 8.4 về <a href="https://dev.mysql.com/doc/refman/8.4/en/local-variable-scope.html">biến cục bộ</a>, <a href="https://dev.mysql.com/doc/refman/8.4/en/user-variables.html">biến người dùng</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/using-system-variables.html">biến hệ thống</a>.</p></div>`
+}
+function parameterGuide(n){
+ if(mode===1)return hint(n.trap)
+ if(mode===2)return code(n.sql)
+ return `<div class="variables"><p>${n.summary}</p>
  <h3>Chiều truyền tham số của thủ tục</h3>
  ${directions.map(([type,start,end,rule])=>`<div class="vrow"><strong class="blue">${type}</strong> · ${start} · ${end}<p>${rule}</p></div>`).join('')}
  <p>Gọi trực tiếp từ cửa sổ SQL thì dùng biến @ để nhận OUT hoặc INOUT. Trong thủ tục gọi một thủ tục khác, có thể truyền biến cục bộ làm nơi nhận. Không truyền hằng số vào vị trí cần ghi kết quả.</p>
@@ -77,6 +122,5 @@ function variableGuide(n){
  <p>Chọn từng bước để xem giá trị ở phía gọi và bên trong thủ tục. Phần mô phỏng dùng các số trong ví dụ dưới đây.</p>
  ${code(n.sql)}<section id="variableTrace">${variableStep(0)}</section>
  ${hint(n.trap)}
- ${variableExamples.map(([title,desc,sql,test])=>`<details><summary>${title}${ico('down')}</summary><p>${desc}</p>${code(sql)}${hint(test,'Đối chiếu',true)}</details>`).join('')}
- <p>Đọc thêm trong tài liệu MySQL 8.4 về <a href="https://dev.mysql.com/doc/refman/8.4/en/local-variable-scope.html">phạm vi biến</a>, <a href="https://dev.mysql.com/doc/refman/8.4/en/create-procedure.html">tham số</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/select-into.html">SELECT INTO</a>.</p></div>`
+ <p><a href="#bien">Ôn lại phạm vi biến</a></p></div>`
 }

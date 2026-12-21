@@ -96,19 +96,22 @@ BEGIN
 END$$
 DELIMITER ;
 CALL TongDoanhThu(101);`,'DELIMITER đổi dấu kết thúc lệnh ở công cụ khách. Vẫn cần dấu ; sau từng lệnh trong BEGIN … END. Nếu đặt tham số trùng tên cột, điều kiện MaNV = MaNV có thể đúng cho mọi dòng.'],
-['15–22','Biến, phạm vi và tham số IN, OUT, INOUT','Cần dùng một giá trị trong khối lệnh, sau khi gọi thủ tục hay ở một kết nối khác? Phạm vi xác định nơi có thể gọi tên biến. IN, OUT và INOUT xác định chiều truyền giá trị giữa thủ tục và bên gọi.',
+['15–16','Biến cục bộ, biến phiên và biến toàn cục','Phạm vi cho biết đoạn mã nào có thể dùng tên biến. Thời gian tồn tại cho biết khi nào giá trị mất đi. Hãy xác định biến thuộc khối lệnh, kết nối hay máy chủ trước khi lần theo từng câu lệnh.',
 `DELIMITER $$
-CREATE PROCEDURE ThuThamSo(IN p_x INT, INOUT p_tong INT, OUT p_cu INT)
+CREATE PROCEDURE DemoPhamVi()
 BEGIN
-  DECLARE v_cu INT DEFAULT p_tong;
-  SET p_x = p_x + 1;
-  SET p_cu = v_cu;
-  SET p_tong = v_cu + p_x;
+  DECLARE x INT DEFAULT 10;
+  BEGIN
+    DECLARE x INT DEFAULT 20;
+    SET @x = @x + x;
+    SELECT x AS trong_khoi_con;
+  END;
+  SELECT x AS trong_khoi_cha, @x AS bien_phien;
 END$$
 DELIMITER ;
-SET @x = 5, @tong = 7, @cu = 99;
-CALL ThuThamSo(@x, @tong, @cu);
-SELECT @x, @tong, @cu;`,'Nếu tham số tên customer_id, WHERE customer_id = customer_id có thể so tham số với chính nó và lấy mọi dòng khi tham số khác NULL. Viết WHERE r.customer_id = p_customer_id. Tiền tố p_ cho tham số và v_ cho biến cục bộ là quy ước tự chọn. Dấu @ thực sự đổi loại biến.'],
+SET @x = 100;
+CALL DemoPhamVi();
+SELECT @x AS sau_khi_goi;`,'@x là biến riêng của kết nối. Một kết nối khác dùng cùng tài khoản vẫn có @x riêng. @@GLOBAL chỉ dùng với tên biến hệ thống có phạm vi toàn cục. Không thể tự khai báo một biến dùng chung bằng DECLARE GLOBAL x INT.'],
 ['23–33','Rẽ nhánh IF và CASE','IF … THEN … ELSEIF … ELSE … END IF xử lý nhiều điều kiện. CASE đơn so một biểu thức với các giá trị, CASE tìm kiếm kiểm tra từng điều kiện và chạy nhánh đúng đầu tiên.',
 `-- Trong thân thủ tục có tham số a, b
 CASE
