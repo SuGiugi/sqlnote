@@ -43,15 +43,19 @@ const orderedQuestions=questions.slice().sort((a,b)=>a.ch-b.ch||parseInt(a.slide
 const essayOrder=essays.map((_,i)=>i).sort((a,b)=>(a>=labStart||b>=labStart)?a-b:essays[a][0]-essays[b][0]||parseInt(essays[a][1])-parseInt(essays[b][1]))
 let labOnly=read('labEssaysOnly',false) && essay>=labStart
 let slidesOnly=read('newEssaysOnly',false)&&essay>=firstNewEssay&&essay<labStart
-if(!quiz.bankVersion){
- const original=questions.slice(0,firstNewQuestion).filter(q=>quiz.scope==='all'||q.ch===quiz.scope)
+// Đổi vị trí bằng mã câu vì các câu mới xen giữa các slide cũ.
+if(quiz.bankVersion!==3){
  if(!quiz.retry){
-  const current=original[quiz.pos]
-  quiz.pos=quiz.done?pool().findIndex(q=>!(q.id in quiz.answers)):pool().indexOf(current)
-  quiz.pos=Math.max(0,quiz.pos)
+  const oldBank=quiz.bankVersion===2
+   ?orderedQuestions.filter(q=>q.id<latestQuestionStart&&(!quiz.onlyNew||q.id>=firstNewQuestion))
+   :questions.slice(0,firstNewQuestion)
+  const current=oldBank.filter(q=>quiz.scope==='all'||q.ch===quiz.scope)[quiz.pos]
+  quiz.onlyNew=false
+  const group=pool()
+  quiz.pos=Math.max(0,quiz.done?group.findIndex(q=>!(q.id in quiz.answers)):group.indexOf(current))
   quiz.done=false
  }
- quiz.bankVersion=2
+ quiz.bankVersion=3
 }
 function newFilter(id,on,n,label){
  return `<button class="newFilter" id="${id}" aria-pressed="${!!on}"><span>${label}${id==='newQuestions'?' mới':''}</span><small>${n}</small><span class="switch"></span></button>`
@@ -137,7 +141,7 @@ function refreshNotes(reset=false){
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
- return orderedQuestions.filter(q=>(!quiz.onlyNew||q.id>=firstNewQuestion)&&(scope==='all'||q.ch===scope))
+ return orderedQuestions.filter(q=>(!quiz.onlyNew||q.id>=latestQuestionStart)&&(scope==='all'||q.ch===scope))
 }
 function pool(){
  return quiz.retry?quiz.retry.map(id=>questions[id]):questionSet(quiz.scope)
@@ -148,7 +152,7 @@ function quizPage(){
  const wrong=group.filter(v=>v.key!==answers[v.id])
  put('quiz',quiz)
  main.innerHTML=hero('Trắc nghiệm <em>MySQL</em>','Luyện tập theo chương','<p>Chọn một đáp án để xem giải thích và đối chiếu với slide.</p>')+
- `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2>${newFilter('newQuestions',quiz.onlyNew,questions.length-firstNewQuestion,'Chỉ luyện câu')}<div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questionSet(k).length} câu</small></button>`).join('')}</div>
+ `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2>${newFilter('newQuestions',quiz.onlyNew,questions.length-latestQuestionStart,'Chỉ luyện câu')}<div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questionSet(k).length} câu</small></button>`).join('')}</div>
  <div class="stats"><strong>${retry?'Ôn lại':'Tiến độ'}</strong>${answered.length}/${group.length} câu</div><progress max="${group.length}" value="${answered.length}"></progress>
  <div class="grid">${group.map((v,i)=>`<button aria-label="Câu ${i+1}${v.id in answers?(answers[v.id]===v.key?', đúng':', sai'):''}" class="${i===pos&&!done?'active ':''}${v.id in answers?(answers[v.id]===v.key?'good':'bad'):''}" data-pos="${i}">${i+1}</button>`).join('')}</div>
  <button class="reset" id="reset">${ico('repeat',17)}Làm lại bộ câu hỏi</button></aside><section id="task" class="panel task">`+

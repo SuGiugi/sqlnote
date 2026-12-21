@@ -213,6 +213,14 @@ const questionTopics = {
 }
 const topicById=Object.fromEntries(Object.entries(questionTopics).flatMap(([k,ids])=>ids.map(id=>[id,k])))
 const extraTerms={
+ 91:'Biến phiên|Tên bắt đầu bằng @ gắn với kết nối. Biến cục bộ có cùng phần tên nhưng không có @ là biến riêng của khối.',
+ 96:'MAX|Hàm tổng hợp chọn giá trị lớn nhất trong các kết quả của biểu thức trên từng dòng.',
+ 100:'Nhãn và cờ|Nhãn đặt tên cho khối hoặc vòng lặp. Cờ là biến ghi nhận một sự kiện để kiểm tra sau khi handler chạy.',
+ 106:'Lịch xen kẽ|Thao tác của giao dịch này nằm giữa các thao tác của giao dịch khác. Lịch tuần tự hoàn tất từng giao dịch rồi mới chuyển sang giao dịch kế tiếp.',
+ 108:'ROLLBACK|Hủy những thay đổi chưa cam kết của giao dịch. EXIT chỉ điều khiển luồng chạy, việc hoàn tác do lệnh ROLLBACK thực hiện.',
+ 113:'Giao hoán|Đổi thứ tự hai phép toán mà vẫn thu được cùng kết quả cuối.',
+ 119:'Chi phí truyền thông|Chi phí chuyển dữ liệu giữa các máy trong hệ phân tán. Cần cộng cả khoản này khi so sánh kế hoạch.',
+
  2:'IN p_ma INT|IN nhận dữ liệu từ nơi gọi, p_ma là tên tham số và INT là kiểu số nguyên. Khi gọi chỉ cần truyền giá trị 12.',
  4:'COUNT(*)|Đếm số dòng sinh viên khớp mã lớp. SELECT COUNT(*) INTO p_dem đưa kết quả vào tham số OUT.',
  12:'Thứ tự khai báo|Đặt biến và điều kiện trước con trỏ, sau đó khai báo bộ xử lý lỗi. Chỉ bắt đầu OPEN khi đã khai báo xong.',
@@ -279,7 +287,7 @@ function calculationGuide(key){
  return `<details class="pattern"><summary>Quy tắc và cách tính ${ico('down')}</summary>${code(rule,'Cách áp dụng')}</details>`
 }
 function answerPanel(q,choice){
- const key=topicById[q.id], ok=choice===q.key
+ const key=q.topic??topicById[q.id], ok=choice===q.key
  const extension=['graph','sum'].includes(key)||[28,45,51,55,66,71,73].includes(q.id)
  return hint(q.explanation,(ok?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key]+' · '+esc(q.options[q.key]),ok)
   +glossary([...studyTopics[key].slice(0,-1),extraTerms[q.id]],extension?'Kiến thức bổ sung cho câu vận dụng':'Thuật ngữ trong câu')
