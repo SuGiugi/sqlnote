@@ -109,7 +109,7 @@ function variableGuide(n){
  <section id="scopeTrace">${scopeStep(0)}</section>
  <h3>Kiểm tra các trường hợp dễ nhầm</h3>
  ${variableExamples.map(([title,desc,sql,test])=>`<details><summary>${title}${ico('down')}</summary><p>${desc}</p>${code(sql)}${hint(test,'Đối chiếu',true)}</details>`).join('')}
- <p>Tài liệu MySQL 8.4 về <a href="https://dev.mysql.com/doc/refman/8.4/en/local-variable-scope.html">biến cục bộ</a>, <a href="https://dev.mysql.com/doc/refman/8.4/en/user-variables.html">biến người dùng</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/using-system-variables.html">biến hệ thống</a>.</p></div>`
+ </div>`
 }
 function parameterGuide(n){
  if(mode===1)return hint(n.trap)

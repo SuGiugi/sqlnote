@@ -96,7 +96,7 @@ function hint(t,title='Bẫy thường gặp',ok=false){return `<div class="hint
 function sectionLabel(ch){return ch.startsWith('Lab')?ch:'Chương '+ch}
 function source(ch,slides){
  if(ch.startsWith('Lab'))return `<small class="source">${labs[Number(ch.slice(-1))-1][0]}.pdf · Câu ${slides}</small><a class="labback" href="#lab">${ico('database',16)} Xem hướng dẫn ${ch}</a>`
- return `<small class="source">${chapters.find(c=>c[0]===ch)[2]}.pptx · Slide ${slides}</small>`}
+ return `<small class="source">${chapters.find(c=>c[0]===ch)[2]}.pptx · Slide liên quan ${slides}</small>`}
 function hero(title,sub,extra){
  return `<section class="hero ${page?'mini':''}"><div class="intro"><div class="eyebrow">${ico('cap',21)}${sub}</div><h1>${title}</h1>${extra}</div><img src="database.svg" alt=""></section>`
 }
@@ -133,7 +133,7 @@ function refreshNotes(reset=false){
  $('#cards').innerHTML=items.map(n=>{
   const open=expanded.has(n.id)
   return `<article class="panel note ${open?'open':''}" id="${n.id}"><div class="heading"><button class="toggle" data-note="${n.id}" aria-expanded="${open}"><span class="number">${n.num}</span><span>${esc(n.title)}</span></button>${mark(n.id)}<button class="square caret" aria-label="${open?'Thu gọn':'Mở mục'}" data-note="${n.id}">${ico('down')}</button></div>
-  ${open?`<div class="body">${n.id===caseTopic?caseGuide(n):n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
+  ${open?`<div class="body">${n.id===caseTopic?caseGuide(n):n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${mode!==1&&notePatterns[n.id]?patternFor(notePatterns[n.id]):''}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
@@ -155,7 +155,7 @@ function quizPage(){
  (done?`<h2>Kết quả trắc nghiệm</h2><h1>${score}/${group.length} câu đúng</h1><p>${wrong.length?'Chọn từng câu để xem lại lời giải.':'Bạn đã trả lời đúng toàn bộ câu hỏi.'}</p>${wrong.length?`<button class="primary" id="retry">Làm lại ${wrong.length} câu sai</button>`:''}<button class="secondary" data-pos="0">Xem lại từ đầu</button>`:
  `<div class="title"><strong class="blue">Câu ${pos+1} / ${group.length} · Chương ${q.ch}</strong>${mark('q'+q.id)}</div>
  <h2>${esc(q.title)}</h2><div class="answers">${q.options.map((o,i)=>`<button data-choice="${i}" ${q.id in answers?'disabled':''} class="${q.id in answers?(i===q.key?'good':i===answers[q.id]?'bad':''):''}"><b>${'ABCD'[i]}</b>${esc(o)}${q.id in answers&&(i===q.key||i===answers[q.id])?ico(i===q.key?'check':'x'):''}</button>`).join('')}</div>
- ${q.id in answers?hint(q.explanation,(answers[q.id]===q.key?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key],answers[q.id]===q.key):''}
+ ${q.id in answers?answerPanel(q,answers[q.id]):''}
  ${source(q.ch,q.slides)}
  <div class="foot"><button class="secondary" data-pos="${pos-1}" ${pos?'':'disabled'}>Câu trước</button><strong>${score} đúng · ${answered.length-score} sai</strong><button class="primary" id="next">${answered.length===group.length?'Xem kết quả':pos===group.length-1?'Câu chưa làm':'Câu tiếp'}</button></div>`)+
  '</section></div>'
@@ -185,7 +185,7 @@ function essayPage(){
  <details open><summary>Hướng giải ${ico('down')}</summary><ol>${steps.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
  <h3><label for="draft">Bài làm của bạn</label></h3><textarea id="draft" spellcheck="false" placeholder="-- Viết truy vấn MySQL tại đây..."></textarea>
  <small>Nháp lưu trên trình duyệt này. Trang không thực thi SQL.</small>
- <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
+ <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${essayKnowledge(essay)}${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
  <div class="foot"><button class="secondary" data-essay="${list[index-1]??essay}" ${index?'':'disabled'}>Bài trước</button><button class="primary" data-essay="${list[(index+1)%list.length]}">${index===list.length-1?'Về bài đầu':'Bài tiếp theo'}</button></div></section></div>`
  $('#draft').value=read('draft'+essay,'')
  $('#draft').oninput=e=>put('draft'+essay,e.target.value)

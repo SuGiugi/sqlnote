@@ -267,3 +267,12 @@ dialog .title{margin-bottom:14px}
 .vvalues strong{display:block;color:var(--blue);font-size:1.25rem}
 @media(max-width:650px){.vsteps{grid-template-columns:1fr 1fr}.vvalues code{font-size:.8rem}}
 :is(#ifTrace,#caseTrace) .vsteps{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+
+.gloss{background:var(--soft);padding:16px 18px;border-radius:12px;margin:16px 0;line-height:1.6;font-size:14px;overflow-wrap:anywhere;color:var(--text)}
+.gloss>strong{color:var(--blue)}
+.gloss dl,.gloss dd{margin:0}
+.gloss dt{font-weight:650;margin:10px 0 2px;color:var(--ink)}
+.pattern{border-top:1px solid var(--line);margin:12px 0}
+.pattern summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--blue);padding:12px 0}
+.pattern p{font-size:14px;line-height:1.55}
+.hint>div{min-width:0;overflow-wrap:anywhere}

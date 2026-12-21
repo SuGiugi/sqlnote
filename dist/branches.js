@@ -99,7 +99,7 @@ function ifGuide(n){
  ${mode===0?'<p>Giữ hai mốc của slide và thêm nhánh CHUA_XET cho NULL. Chạy phần CREATE một lần, sau đó đổi đối số đầu tiên của CALL để thử lại.</p>':''}
  ${code(n.sql)}`}
  ${mode===0?`<h3>Thử các giá trị biên</h3><p>Chọn hạn mức để xem nhánh được thực hiện trong thủ tục trên.</p><section id="ifTrace">${limitResult(3)}</section>
- <p><a href="#case">So sánh với CASE</a></p><p>Tra cứu MySQL 8.4 về <a href="https://dev.mysql.com/doc/refman/8.4/en/if.html">câu lệnh IF</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/flow-control-functions.html">hàm IF()</a>.</p>`:''}
+ <p><a href="#case">So sánh với CASE</a></p>`:''}
  </div>`
 }
 
@@ -192,6 +192,6 @@ function caseGuide(n){
  ${branchSection(slide)}
  ${mode===0?`<section id="caseTrace">${caseResult(4)}</section>`:''}
  ${caseForms.slice(2).map(branchSection).join('')}
- ${mode===0?'<p><a href="#if-else">So sánh với IF và ELSEIF</a> · Tài liệu MySQL 8.4 về <a href="https://dev.mysql.com/doc/refman/8.4/en/case.html">câu lệnh CASE</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/flow-control-functions.html">biểu thức CASE</a>.</p>':''}
+ ${mode===0?'<p><a href="#if-else">So sánh với IF và ELSEIF</a></p>':''}
  </div>`
 }
