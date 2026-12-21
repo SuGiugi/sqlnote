@@ -112,7 +112,7 @@ DELIMITER ;
 SET @x = 100;
 CALL DemoPhamVi();
 SELECT @x AS sau_khi_goi;`,'@x là biến riêng của kết nối. Một kết nối khác dùng cùng tài khoản vẫn có @x riêng. @@GLOBAL chỉ dùng với tên biến hệ thống có phạm vi toàn cục. Không thể tự khai báo một biến dùng chung bằng DECLARE GLOBAL x INT.'],
-['29–33','Rẽ nhánh CASE đơn và CASE điều kiện','CASE đơn so một biểu thức với các giá trị WHEN. CASE điều kiện xét các biểu thức logic từ trên xuống và chọn nhánh đúng đầu tiên.',
+['29–33','CASE đơn, CASE điều kiện và biểu thức CASE','CASE đơn so một biểu thức với các giá trị WHEN. CASE điều kiện xét các biểu thức logic từ trên xuống và chọn nhánh đúng đầu tiên.',
 `-- Trong thân thủ tục có tham số a, b
 CASE
   WHEN a > 20 THEN SET b = b + 20;

@@ -106,13 +106,20 @@ function review(){
  <section id="lesson"><div class="title"><h2 id="chapter"></h2><div class="tools"><label class="select">${ico('filter',16)}<select id="mode" aria-label="Kiểu nội dung">${['Tất cả nội dung','Chỉ xem bẫy','Chỉ xem mẫu'].map((t,i)=>`<option value="${i}" ${mode===i?'selected':''}>${t}</option>`).join('')}</select>${ico('down',16)}</label><button id="expand"></button></div></div><div id="cards"></div></section></div>`
  $('#pickChapter').onchange=e=>document.querySelector('[data-ch="'+e.target.value+'"]').click()
  $('#find').oninput=e=>{term=e.target.value;refreshNotes(true)}
- $('#mode').onchange=e=>{mode=+e.target.value;refreshNotes(true)}
+ let beforeFilter
+ $('#mode').onchange=e=>{
+  if(!mode)beforeFilter={ci,term,expanded:new Set(expanded)}
+  mode=+e.target.value
+  const restore=!mode&&beforeFilter?.ci===ci&&beforeFilter.term===term
+  if(restore)expanded=beforeFilter.expanded
+  refreshNotes(!restore)
+ }
  $('#expand').onclick=()=>{let items=filtered();expanded=new Set(items.every(n=>expanded.has(n.id))?[]:items.map(n=>n.id));refreshNotes()}
  refreshNotes()
 }
 function filtered(){
  const words=normalize(term.trim()).split(/\s+/)
- return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===ifNote.id?[ifForms,ifExtras].flat(2).join(" "):n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
+ return notes.filter(n=>term.trim()?words.every(w=>normalize([n.title,n.summary,n.sql,n.trap,n.id===caseTopic?caseForms.flat().join(" "):n.id===ifNote.id?[ifForms,ifExtras].flat(2).join(" "):n.id===variableTopic?[variableTypes,scopeSteps,variableExamples].flat(2).join(" "):n.id===parameterTopic?directions.flat().join(" "):"",chapters[n.ci][1],n.num].join(' ')).includes(w)):n.ci===ci)
 }
 function refreshNotes(reset=false){
  let items=filtered(),search=!!term.trim()
@@ -126,7 +133,7 @@ function refreshNotes(reset=false){
  $('#cards').innerHTML=items.map(n=>{
   const open=expanded.has(n.id)
   return `<article class="panel note ${open?'open':''}" id="${n.id}"><div class="heading"><button class="toggle" data-note="${n.id}" aria-expanded="${open}"><span class="number">${n.num}</span><span>${esc(n.title)}</span></button>${mark(n.id)}<button class="square caret" aria-label="${open?'Thu gọn':'Mở mục'}" data-note="${n.id}">${ico('down')}</button></div>
-  ${open?`<div class="body">${n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
+  ${open?`<div class="body">${n.id===caseTopic?caseGuide(n):n.id===ifNote.id?ifGuide(n):n.id===variableTopic?variableGuide(n):n.id===parameterTopic?parameterGuide(n):`${!mode?`<p>${esc(n.summary)}</p>`:''}${mode!==1?code(n.sql,n.lang):''}${mode!==2?hint(n.trap):''}`}${source(n.ch,n.slides)}</div>`:''}</article>`
  }).join('')||'<div class="panel empty">Không tìm thấy mục phù hợp. Hãy thử từ khóa khác hoặc chọn một bài giảng.</div>'
 }
 function questionSet(scope){
@@ -187,7 +194,7 @@ function essayPage(){
  box.scrollTop+=active.getBoundingClientRect().top-box.getBoundingClientRect().top-54
 }
 function render(){
- const variables=location.hash==='#if-else'?ifNote.id:location.hash==='#bien'?variableTopic:location.hash==='#tham-so'?parameterTopic:null
+ const variables=new Map([['#case',caseTopic],['#if-else',ifNote.id],['#bien',variableTopic],['#tham-so',parameterTopic]]).get(location.hash)
  if(variables){ci=3;mode=0;term='';expanded=new Set([variables])}
  page=Math.max(0,pages.findIndex(p=>location.hash==='#'+p[0]))
  $('nav').innerHTML=pages.map(([h,icon,label],i)=>`<a href="#${h}" ${i===page?'aria-current="page"':''}>${ico(icon)}${label}</a>`).join('')
@@ -204,6 +211,10 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button')
  if(!b)return
  const d=b.dataset
+ if(d.caseValue){
+  $('#caseTrace').innerHTML=caseResult(+d.caseValue)
+  $('#caseTrace [aria-pressed="true"]').focus({preventScroll:true})
+ }
  if(d.limit){
   $('#ifTrace').innerHTML=limitResult(+d.limit)
   $('#ifTrace [aria-pressed="true"]').focus({preventScroll:true})
