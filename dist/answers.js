@@ -204,10 +204,10 @@ Số kế hoạch = số cách đọc R × số cách đọc S × số cách n�
 // Mã câu cố định, độc lập với thứ tự lọc và hiển thị.
 const questionTopics = {
  proc:[0,1,2,42],local:[3,44,45],param:[4,5,46,47],sum:[43],
- branch:[6],cases:[7,48],loops:[8,9,49,50],fn:[10,51],avg:[11],
+ branch:[6],cases:[7,48],loops:[8,9],fn:[10,51],
  cursor:[12,13,52,53],handler:[14,54,55,71],trigger:[15,16,56,57,58],event:[17,59],
  acid:[18,19,61,62],rw:[20,63],reads:[21,22,23,24,65,66],level:[30,74],
- bill:[25,67],date:[68],graph:[26,27,69,70],txn:[28,60,64],save:[29,72,73],lock:[31,75],
+ date:[68],graph:[26,27,69,70],txn:[28,60,64],save:[29,72,73],lock:[31,75],
  parse:[32,33,78],filter:[34,81,84],proj:[35,77,80],join:[36,37,38,39,79,82,83,86],
  cost:[40,76,87,88],plan:[41,89],union:[85]
 }
@@ -228,7 +228,6 @@ const extraTerms={
  28:'ROW_COUNT()|Sau UPDATE trừ kho, kiểm tra số dòng thay đổi ngay lập tức. Không đủ hàng có thể khiến điều kiện WHERE không khớp dòng nào dù lệnh chạy thành công.',
  42:'Tính khả chuyển|Khả năng dùng lại mã khi đổi hệ quản trị. Các hệ có thể dùng cú pháp khác nhau để khai báo biến và bắt lỗi.',
  45:'SELECT … INTO|Một bộ biến chỉ nhận một dòng. Nếu truy vấn có thể trả nhiều dòng, cần xác định lại điều kiện, tính gộp hoặc duyệt bằng con trỏ.',
- 50:'MOD(i, 2)|Phần dư khi chia i cho 2. Phần dư bằng 0 cho biết i chẵn.',
  51:'READS SQL DATA · NO SQL|READS SQL DATA mô tả hàm đọc dữ liệu mà không sửa. NO SQL mô tả hàm không chứa câu lệnh SQL.',
  55:'Mã 1062|Trong bài này, giá trị khóa đã tồn tại nên thao tác thêm bị từ chối. CONTINUE vẫn cho chạy lệnh kế tiếp.',
  64:'Partially committed|Đã chạy xong lệnh cuối nhưng chưa bảo đảm kết quả được lưu bền vững. Khi việc cam kết hoàn tất, giao dịch mới ở trạng thái committed.',
@@ -280,7 +279,7 @@ function glossary(lines,label){
   return `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`
  }).join('')}</dl></section>`
 }
-const calculationTopics=new Set('avg reads rw graph bill parse proj filter join union cost plan'.split(' '))
+const calculationTopics=new Set('reads rw graph parse proj filter join union cost plan'.split(' '))
 function calculationGuide(key){
  if(!calculationTopics.has(key))return ''
  const rule=studyTopics[key].at(-1)

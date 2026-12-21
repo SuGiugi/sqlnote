@@ -39,23 +39,34 @@ let saved=read('saved',[]).filter(id=>library.has(id)),dark=read('dark',false)
 let page=0,ci=3,term='',mode=0,expanded=new Set(['n3-0']),essay=read('essay',0)
 const quiz=read('quiz',{scope:'all',pos:0,answers:{},done:false,retry:null})
 // Mã lưu trữ không phụ thuộc thứ tự hiển thị theo slide.
-const orderedQuestions=questions.slice().sort((a,b)=>a.ch-b.ch||parseInt(a.slides)-parseInt(b.slides))
+const bySlide=(a,b)=>a.ch-b.ch||parseInt(a.slides)-parseInt(b.slides)||a.id-b.id
+const orderedQuestions=questions.slice().sort(bySlide)
+const questionById=new Map(questions.map(q=>[q.id,q]))
 const essayOrder=essays.map((_,i)=>i).sort((a,b)=>(a>=labStart||b>=labStart)?a-b:essays[a][0]-essays[b][0]||parseInt(essays[a][1])-parseInt(essays[b][1]))
 let labOnly=read('labEssaysOnly',false) && essay>=labStart
 let slidesOnly=read('newEssaysOnly',false)&&essay>=firstNewEssay&&essay<labStart
 // Đổi vị trí bằng mã câu vì các câu mới xen giữa các slide cũ.
-if(quiz.bankVersion!==3){
- if(!quiz.retry){
-  const oldBank=quiz.bankVersion===2
-   ?orderedQuestions.filter(q=>q.id<latestQuestionStart&&(!quiz.onlyNew||q.id>=firstNewQuestion))
-   :questions.slice(0,firstNewQuestion)
-  const current=oldBank.filter(q=>quiz.scope==='all'||q.ch===quiz.scope)[quiz.pos]
-  quiz.onlyNew=false
-  const group=pool()
-  quiz.pos=Math.max(0,quiz.done?group.findIndex(q=>!(q.id in quiz.answers)):group.indexOf(current))
-  quiz.done=false
+if(quiz.bankVersion!==4){
+ const version=quiz.bankVersion||1
+ const previous=questions.concat(retiredQuestions)
+ const oldBank=version===1
+  ?previous.filter(q=>q.id<firstNewQuestion).sort((a,b)=>a.id-b.id)
+  :previous.filter(q=>(version!==2||q.id<latestQuestionStart)&&
+    (!quiz.onlyNew||q.id>=(version===2?firstNewQuestion:latestQuestionStart))).sort(bySlide)
+ const oldIds=quiz.retry||oldBank.filter(q=>quiz.scope==='all'||q.ch===quiz.scope).map(q=>q.id)
+ const currentId=oldIds.slice(quiz.pos).find(id=>questionById.has(id))
+ if(version<3)quiz.onlyNew=false
+ if(quiz.retry){
+  quiz.retry=quiz.retry.filter(id=>questionById.has(id))
+  if(!quiz.retry.length)quiz.retry=null
  }
- quiz.bankVersion=3
+ for(const {id} of retiredQuestions)delete quiz.answers[id]
+ const group=pool()
+ const next=group.findIndex(q=>!(q.id in quiz.answers))
+ const current=group.findIndex(q=>q.id===currentId)
+ quiz.pos=current>=0&&!quiz.done?current:Math.max(0,next)
+ quiz.done=quiz.done&&next===-1
+ quiz.bankVersion=4
 }
 function newFilter(id,on,n,label){
  return `<button class="newFilter" id="${id}" aria-pressed="${!!on}"><span>${label}${id==='newQuestions'?' mới':''}</span><small>${n}</small><span class="switch"></span></button>`
@@ -144,7 +155,7 @@ function questionSet(scope){
  return orderedQuestions.filter(q=>(!quiz.onlyNew||q.id>=latestQuestionStart)&&(scope==='all'||q.ch===scope))
 }
 function pool(){
- return quiz.retry?quiz.retry.map(id=>questions[id]):questionSet(quiz.scope)
+ return quiz.retry?quiz.retry.map(id=>questionById.get(id)):questionSet(quiz.scope)
 }
 function quizPage(){
  const {pos,scope,answers,done,retry}=quiz,group=pool(),q=group[pos]
@@ -152,7 +163,7 @@ function quizPage(){
  const wrong=group.filter(v=>v.key!==answers[v.id])
  put('quiz',quiz)
  main.innerHTML=hero('Trắc nghiệm <em>MySQL</em>','Luyện tập theo chương','<p>Chọn một đáp án để xem giải thích và đối chiếu với slide.</p>')+
- `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2>${newFilter('newQuestions',quiz.onlyNew,questions.length-latestQuestionStart,'Chỉ luyện câu')}<div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questionSet(k).length} câu</small></button>`).join('')}</div>
+ `<div class="layout practice"><aside class="panel side"><h2>${ico('quiz')}Bộ câu hỏi</h2>${newFilter('newQuestions',quiz.onlyNew,questions.filter(q=>q.id>=latestQuestionStart).length,'Chỉ luyện câu')}<div class="scopes">${[['all','Tất cả chương'],...chapters.slice(3).map(c=>[c[0],'Chương '+c[0]])].map(([k,v])=>`<button data-scope="${k}" class="${!retry&&scope===k?'chosen':''}">${v}<small>${questionSet(k).length} câu</small></button>`).join('')}</div>
  <div class="stats"><strong>${retry?'Ôn lại':'Tiến độ'}</strong>${answered.length}/${group.length} câu</div><progress max="${group.length}" value="${answered.length}"></progress>
  <div class="grid">${group.map((v,i)=>`<button aria-label="Câu ${i+1}${v.id in answers?(answers[v.id]===v.key?', đúng':', sai'):''}" class="${i===pos&&!done?'active ':''}${v.id in answers?(answers[v.id]===v.key?'good':'bad'):''}" data-pos="${i}">${i+1}</button>`).join('')}</div>
  <button class="reset" id="reset">${ico('repeat',17)}Làm lại bộ câu hỏi</button></aside><section id="task" class="panel task">`+

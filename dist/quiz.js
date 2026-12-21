@@ -1,3 +1,16 @@
+// Giữ mã và vị trí cũ để khôi phục tiến độ khi thay đổi bộ câu hỏi.
+const retiredQuestions=[
+  {id:11,ch:'3',slides:'45'},
+  {id:25,ch:'4',slides:'21, 46'},
+  {id:49,ch:'3',slides:'34–35'},
+  {id:50,ch:'3',slides:'36–39'},
+  {id:67,ch:'4',slides:'21, 46'}
+]
+let nextQuestionId=0
+function allocateQuestionId(){
+  while(retiredQuestions.some(q=>q.id===nextQuestionId))nextQuestionId++
+  return nextQuestionId++
+}
 // Chương | slide | câu hỏi | đáp án đúng | ba phương án nhiễu | lời giải
 const questions = `3|2–5|Khi nhiều ứng dụng cùng cần một quy tắc cập nhật, lợi ích nào phù hợp nhất của stored procedure?|Tập trung logic để tái sử dụng|Tự động bảo đảm mọi lệnh là một giao dịch|Chạy nguyên cú pháp trên mọi DBMS|Loại bỏ mọi chi phí truy vấn|Có thể sửa quy tắc tại thủ tục dùng chung. Khả năng chuyển hệ và tải máy chủ vẫn cần cân nhắc.
 3|5–11|Trong mysql client, vì sao thường viết DELIMITER $$ trước CREATE PROCEDURE có nhiều lệnh?|Để dấu ; bên trong không kết thúc định nghĩa quá sớm|Để mở giao dịch mới|Để đổi dấu kết thúc cho toàn máy chủ|Để khai báo biến phiên|Công cụ khách đợi $$ rồi gửi cả định nghĩa. Các lệnh trong thân vẫn kết thúc bằng dấu chấm phẩy.
@@ -5,12 +18,11 @@ const questions = `3|2–5|Khi nhiều ứng dụng cùng cần một quy tắc 
 3|15–16|Biến DECLARE v INT khai báo trong một khối BEGIN … END lồng có phạm vi nào?|Từ chỗ khai báo đến hết khối đó, kể cả khối con nếu không bị che tên|Mọi kết nối tới máy chủ|Toàn bộ phiên sau khi gọi|Mọi thủ tục trong cùng CSDL|Đây là biến cục bộ. Biến có tiền tố @ mới thuộc phiên.
 3|17–19|Muốn nhận mã lớp và trả số sinh viên qua một biến, không cần giá trị đếm ban đầu. Chọn cặp tham số phù hợp nhất.|IN p_lop, OUT p_dem|OUT p_lop, IN p_dem|IN p_lop, IN p_dem|OUT p_lop, OUT p_dem|IN cung cấp điều kiện lọc. SELECT COUNT(*) INTO p_dem gán kết quả cho OUT.
 3|20–22|Đặt @x = 8 rồi gọi P(@x). P(INOUT a INT) thực hiện SET a = a + 3. Sau CALL, @x bằng bao nhiêu?|11|8|3|NULL|INOUT nhận 8 và chép giá trị đã tăng là 11 trở lại biến gọi.
-3|26–28|Muốn xếp hạng A khi điểm từ 8, B khi từ 6 đến dưới 8. Với IF và ELSEIF kiểm tra theo dấu >=, nên xét nhánh nào trước?|Điểm >= 8|Điểm >= 6|Điểm >= 0|Thứ tự tùy ý|Khi điểm là 9 cả hai ngưỡng đều đúng. Nhánh đầu tiên khớp quyết định kết quả.
+3|26–28|Trong thủ tục xếp loại sinh viên, cần gán hạng A khi điểm từ 8, B khi từ 6 đến dưới 8. Với IF và ELSEIF kiểm tra theo dấu >=, nên xét nhánh nào trước?|Điểm >= 8|Điểm >= 6|Điểm >= 0|Thứ tự tùy ý|Khi điểm là 9 cả hai ngưỡng đều đúng. Nhánh đầu tiên khớp quyết định kết quả.
 3|29–33|CASE xét a > 10 thì cộng 10 vào b, tiếp theo a > 20 thì cộng 20. Với a = 35 và b = 0, b thành bao nhiêu?|10|20|30|0|CASE dừng sau nhánh đúng đầu tiên. Để ưu tiên mức cao phải kiểm tra a > 20 trước.
-3|34–37|x bắt đầu bằng 5. REPEAT tăng x thêm 1 rồi kiểm tra UNTIL x >= 5. Kết quả là gì?|6|5|4|Lặp vô hạn|REPEAT chạy thân ít nhất một lần. WHILE x < 5 sẽ bỏ qua thân trong tình huống này.
+3|34–37|Trong thủ tục MySQL, biến cục bộ x bắt đầu bằng 5. REPEAT tăng x thêm 1 rồi kiểm tra UNTIL x >= 5. Kết quả là gì?|6|5|4|Lặp vô hạn|REPEAT chạy thân ít nhất một lần. WHILE x < 5 sẽ bỏ qua thân trong tình huống này.
 3|38–39|Trong vòng lặp có nhãn doc, lệnh nào bỏ phần còn lại của lượt hiện tại và bắt đầu lượt tiếp theo?|ITERATE doc|LEAVE doc|CLOSE doc|END LOOP|LEAVE thoát hẳn. ITERATE chuyển sang lần lặp kế tiếp của vòng được chỉ định.
 3|40–44|Cần dùng trực tiếp kết quả tính tiền trong SELECT MaHD, TinhTien(SoLuong, Gia). Nên tạo đối tượng nào?|FUNCTION có RETURNS và RETURN|PROCEDURE có hai OUT|EVENT chạy mỗi ngày|TRIGGER AFTER INSERT|Vị trí biểu thức yêu cầu một giá trị. RETURNS nêu kiểu và RETURN cung cấp giá trị.
-3|45|Hai môn có điểm 8 với 3 tín chỉ và 5 với 1 tín chỉ. ĐTB theo tín chỉ là bao nhiêu?|7,25|6,5|7,5|6,75|Tử số là 8 × 3 + 5 × 1 = 29. Chia cho 4 tín chỉ được 7,25.
 3|46–52|Thứ tự khai báo nào hợp lệ khi dùng con trỏ?|Biến, cursor, handler|Handler, cursor, biến|Cursor, handler, biến|Biến, handler, cursor|Đặt DECLARE biến trước cursor và handler sau cursor, rồi mới OPEN.
 3|50–52|Ngay sau FETCH, thao tác nào ngăn xử lý lặp dòng cuối khi hết dữ liệu?|Kiểm tra cờ do NOT FOUND đặt và LEAVE nếu đã hết|Cộng ngay vào tổng rồi mới kiểm tra|OPEN lại con trỏ|Gọi COMMIT|Một lần FETCH không lấy được dòng mới có thể để lại giá trị cũ trong biến đích.
 3|53–59|DECLARE EXIT HANDLER FOR SQLEXCEPTION khác CONTINUE ở điểm nào sau khi xử lý lỗi?|Thoát khối khai báo handler|Tự động ROLLBACK toàn bộ|Đóng mọi phiên MySQL|Chạy lại câu lệnh lỗi|EXIT điều khiển luồng. Muốn hoàn tác phải ghi ROLLBACK trong tình huống phù hợp.
@@ -24,7 +36,6 @@ const questions = `3|2–5|Khi nhiều ứng dụng cùng cần một quy tắc 
 4|17|T1 đọc một mã hàng hai lần. Giữa hai lần, T2 sửa giá rồi COMMIT. T1 thấy hai giá khác nhau. Tên hiện tượng là gì?|Non-repeatable read|Dirty read|Phantom read|Deadlock|Cùng một dòng thay đổi giá trị đã cam kết. Đọc bẩn đòi hỏi đọc dữ liệu chưa commit.
 4|18–19|Cùng truy vấn lọc theo quận, lần sau thấy thêm dòng do phiên khác vừa chèn và commit. Đây là gì?|Phantom read|Lost update|Dirty read|Rollback|Tập các dòng thỏa vị từ thay đổi. Dấu hiệu ở đây là xuất hiện dòng mới.
 4|19–20|Theo bảng lý thuyết, mức yếu nhất trong bốn mức ngăn đọc bẩn là mức nào?|READ COMMITTED|READ UNCOMMITTED|REPEATABLE READ|SERIALIZABLE|READ COMMITTED loại đọc bẩn nhưng hai lần đọc vẫn có thể thấy dữ liệu đã commit khác nhau.
-4|21, 46|Đơn giá tháng là 1.500 cho 50 số đầu, 1.800 cho 50 số tiếp và 2.000 cho phần còn lại. Dùng 120 số hết bao nhiêu?|205.000 đồng|240.000 đồng|215.000 đồng|180.000 đồng|50 × 1.500 + 50 × 1.800 + 20 × 2.000 = 205.000. Tính từng tháng trước khi cộng năm.
 4|23–31|Cặp thao tác nào xung đột nếu r là đọc, w là ghi và chỉ số là giao dịch?|r1(A) và w2(A)|r1(A) và r2(A)|w1(A) và w2(B)|r1(A) và w1(A)|Phải khác giao dịch, cùng mục dữ liệu và có ít nhất một thao tác ghi.
 4|23–31|Đồ thị ưu tiên có T1 → T2 và T2 → T1. Kết luận nào chắc chắn đúng?|Lịch không khả tuần tự xung đột|Lịch tương đương T1 rồi T2 theo xung đột|Lịch tương đương T2 rồi T1 theo xung đột|Hai giao dịch luôn đang deadlock|Chu trình khiến không có thứ tự tô pô. Đồ thị ưu tiên khác đồ thị chờ khóa.
 4|32–36|UPDATE trừ tồn kho có WHERE Ton >= 3 nhưng không khớp dòng nào. Thủ tục cần làm gì ngay để phát hiện?|Kiểm tra ROW_COUNT() rồi báo lỗi nếu bằng 0|Chỉ dựa vào SQLEXCEPTION tự phát sinh|COMMIT trước rồi kiểm tra|Đặt SAVEPOINT sau COMMIT|Không khớp dòng thường không phải lỗi SQL. Cần tự phát hiện nghiệp vụ thất bại.
@@ -39,8 +50,9 @@ const questions = `3|2–5|Khi nhiều ứng dụng cùng cần một quy tắc 
 8|16–19|Biểu thức nào thay thế σ[R.C=S.C](R × S) mà giữ điều kiện khớp?|R INNER JOIN S ON R.C = S.C|R UNION S|R CROSS JOIN S không lọc|R LEFT JOIN S ON R.C = S.C|Tích kèm phép chọn theo khóa là phép nối trong. LEFT JOIN có thể thêm dòng không khớp.
 8|17–21|Với SELECT R.B, S.D và phép nối theo R.C = S.C, cần giữ cột nào từ S khi chiếu sớm?|C và D|Chỉ D|Chỉ C|A và B|D được xuất và C dùng để nối. Thiếu một trong hai đều không đủ.
 8|22|Trong bài ba bảng, MaDP thuộc BanHang và MaNhom thuộc NhanVien. Nên xử lý hai điều kiện bằng hằng thế nào?|Lọc từng bảng tương ứng trước khi nối trong|Lọc cả hai trên HangHoa|Thay cả hai bằng GROUP BY|Bỏ điều kiện nối theo MaNV|Hai vị từ cục bộ có thể tách riêng. Vẫn phải nối đúng khóa MaNV và MaHH.
-8|23–25|Hai phương án tương đương có chi phí I/O và CPU lần lượt (60, 20) và (40, 35). Nếu cộng cùng đơn vị, chọn phương án nào?|Phương án 2 với tổng 75|Phương án 1 với tổng 80|Phương án 1 vì CPU nhỏ hơn|Hai phương án bằng nhau|So tổng chi phí trên cùng thang đo. 40 + 35 nhỏ hơn 60 + 20.
-8|26–27|Quyết định nào thuộc kế hoạch vật lý?|Dò chỉ mục hay quét toàn bảng|Cần xuất tên khách hàng|Cần chọn các dòng DTB > 7|Cần nối theo MaNV|Kế hoạch logic nêu phép toán. Kế hoạch vật lý chọn cách truy cập và thuật toán cụ thể.`.split('\n').map((line,id)=>{
+8|23–25|Hai kế hoạch thực thi cùng truy vấn có chi phí I/O và CPU lần lượt (60, 20) và (40, 35). Nếu cộng cùng đơn vị, chọn phương án nào?|Phương án 2 với tổng 75|Phương án 1 với tổng 80|Phương án 1 vì CPU nhỏ hơn|Hai phương án bằng nhau|So tổng chi phí trên cùng thang đo. 40 + 35 nhỏ hơn 60 + 20.
+8|26–27|Quyết định nào thuộc kế hoạch vật lý?|Dò chỉ mục hay quét toàn bảng|Cần xuất tên khách hàng|Cần chọn các dòng DTB > 7|Cần nối theo MaNV|Kế hoạch logic nêu phép toán. Kế hoạch vật lý chọn cách truy cập và thuật toán cụ thể.`.split('\n').map(line=>{
+  const id=allocateQuestionId()
   const [ch,slides,title,correct,...rest]=line.split('|')
   const explanation=rest.pop()
   const key=[2,0,3,1,1,3,2,0,3,0,1,2,0,2,1,3,2,1,0,3,1,0,2,3,3,1,2,0,1,2,3,0,2,3,1,0,3,2,0,1,2,0][id]
@@ -50,7 +62,7 @@ const questions = `3|2–5|Khi nhiều ứng dụng cùng cần một quy tắc 
 
 // Giữ ID cũ để các câu đã làm và đánh dấu vẫn trỏ đúng nội dung.
 // Mỗi câu bổ sung có vị trí đáp án (A–D) ở đầu dòng.
-const firstNewQuestion = questions.length
+const firstNewQuestion = nextQuestionId
 const additionalQuestions = `A|3|3–4|Nhóm phát triển muốn chuyển ứng dụng sang một hệ quản trị khác. Phần nào của thủ tục MySQL dễ phải viết lại nhất?|Cú pháp điều khiển, khai báo và bắt lỗi đặc thù|Các dòng dữ liệu đã được sắp xếp|Tên khách hàng trong bảng|Thứ tự các tham số trong tài liệu|Ngôn ngữ thủ tục có khác biệt giữa các hệ. Cần kiểm tra lại khai báo biến, vòng lặp và handler khi chuyển hệ.
 D|3|10–16|Thủ tục nhận p_ma. Câu SELECT nào lấy đúng doanh thu của riêng nhân viên này và trả 0 khi không có dòng bán?|SELECT COALESCE(SUM(b.Tien),0) FROM BanHang b WHERE b.MaNV = p_ma|SELECT SUM(b.Tien) FROM BanHang b WHERE b.MaNV = b.MaNV|SELECT COUNT(*) FROM BanHang b WHERE b.MaNV = p_ma|SELECT SUM(b.Tien) FROM BanHang b GROUP BY b.MaNV|Điều kiện phải so cột với tham số. SUM trên tập rỗng trả NULL nên cần COALESCE. COUNT chỉ đếm dòng.
 A|3|15–16|Khối ngoài khai báo v mặc định 2. Khối trong khai báo v mặc định 7 rồi tăng v lên 8. Sau END của khối trong, SELECT v trong khối ngoài trả gì?|2|7|8|NULL|Tên v bên trong che biến ngoài trong phạm vi khối lồng. Sau END, biến ngoài vẫn giữ 2.
@@ -58,8 +70,6 @@ C|3|15–19|SELECT MaMH INTO v FROM Diem WHERE MaSV = 5 tìm được ba môn. K
 A|3|17–19|Đặt @n = 6. Thủ tục P(IN n INT) thực hiện SET n = n * 2. Sau CALL P(@n), SELECT @n cho gì?|6|12|0|NULL|Thay đổi tham số IN chỉ ảnh hưởng bản cục bộ. Muốn ghi ngược về biến của người gọi, dùng INOUT.
 D|3|20–21|Thủ tục lưu t = a rồi nếu a < b thì gán a = b và b = t. Cả a và b là INOUT. Đầu vào (4,9) cho cặp nào?|(9,4)|(9,9)|(4,4)|(4,9)|Nhánh hoán đổi chạy vì 4 nhỏ hơn 9. Biến t bảo toàn giá trị 4 cho lần gán thứ hai.
 B|3|29–32|Trong thân thủ tục, câu lệnh CASE dùng các nhánh WHEN để thực hiện SET phải kết thúc bằng gì?|END CASE|END IF|END WHILE|RETURN CASE|Câu lệnh CASE kết thúc bằng END CASE. Biểu thức CASE đặt trong SELECT hoặc sau dấu bằng kết thúc bằng END.
-C|3|34–35|Ban đầu i = 1, s = 0. WHILE i <= 5 thực hiện cộng i vào s rồi tăng i thêm 2. Sau vòng lặp, (s,i) bằng bao nhiêu?|(9,7)|(6,5)|(9,5)|(15,6)|Các giá trị được cộng là 1, 3 và 5. Sau lần cộng cuối, i thành 7 nên lần kiểm tra tiếp theo sai.
-B|3|36–39|Trong LOOP, x ban đầu bằng 1. Mỗi lượt thoát nếu x > 10, sau đó tăng x thêm 1, bỏ qua số lẻ và nối số chẵn vào chuỗi. Chuỗi số thu được là gì?|2,4,6,8,10|2,4,6,8|1,3,5,7,9|2,4,6,8,10,12|Khi x bằng 10, lượt tiếp theo tăng lên 11 rồi bỏ qua vì lẻ. Lượt sau gặp điều kiện thoát ngay.
 A|3|40–43|Hàm tra bảng BanHang để tìm giá trị đơn lớn nhất hiện có. Đặc tính truy cập dữ liệu nào mô tả đúng nhất?|READS SQL DATA|NO SQL|MODIFIES SQL DATA|CONTAINS SQL nhưng không đọc dữ liệu|Hàm có SELECT đọc bảng và không cập nhật. Cùng khoảng ngày có thể cho kết quả mới nếu có đơn hàng được thêm.
 D|3|46–52|Con trỏ c được khai báo cho SELECT MaNV, TongTien FROM BaoCao. Biến ma và tong có kiểu tương ứng. Câu lấy dòng nào đúng?|FETCH c INTO ma, tong|FETCH c INTO ma|OPEN c INTO ma, tong|FETCH PRIOR FROM c INTO ma, tong|Số lượng và thứ tự biến đích phải khớp danh sách cột. Con trỏ thủ tục MySQL chỉ đọc tiến.
 C|3|50–57|Cursor có đúng 4 dòng. Mẫu lặp FETCH, kiểm tra cờ hết rồi xử lý gọi FETCH tổng cộng mấy lần?|5|3|4|8|Bốn lần thành công và lần thứ năm kích hoạt NOT FOUND để thoát. Thân xử lý chỉ chạy bốn lần.
@@ -76,7 +86,6 @@ D|4|9–10|X trên đĩa có giá trị logic 40. Giao dịch đọc X vào bi�
 B|4|11–12|Giao dịch vừa chạy xong thao tác cuối nhưng hệ thống chưa xác nhận cam kết bền vững. Trạng thái nào phù hợp theo sơ đồ slide?|Partially committed|Committed|Failed|Terminated|Kết thúc thao tác cuối mới là điểm chờ xác nhận. Sự cố trước khi cam kết hoàn tất vẫn có thể khiến giao dịch bị hủy.
 A|4|16–20|T1 đọc 100. T2 ghi 130 nhưng chưa COMMIT. T1 đang ở READ COMMITTED và dùng SELECT thường trên InnoDB. Nếu không có thay đổi khác, lần đọc tiếp thấy bao nhiêu?|100|130|230|NULL|READ COMMITTED không cho thấy giá trị chưa cam kết của T2. Đọc nhất quán dùng phiên bản đã cam kết của dòng.
 C|4|17–20|T1 ở REPEATABLE READ trên InnoDB đã SELECT thường và thấy 8 dòng. T2 thêm một dòng khớp rồi COMMIT. T1 không tự ghi, lặp lại cùng SELECT thường trong giao dịch đó. T1 thấy mấy dòng?|8|9|0|Luôn bị khóa tới khi T2 đóng kết nối|Hai lần đọc nhất quán bình thường của T1 dùng cùng ảnh chụp. Không áp dụng suy luận này cho mọi kiểu đọc có khóa.
-D|4|21, 46|Một khách dùng 50 số điện tháng 1 và 51 số tháng 2. Mỗi tháng áp lại bậc 1.500 cho 50 số đầu và 1.800 cho 50 số tiếp. Tổng tiền hai tháng là bao nhiêu?|151.800 đồng|151.500 đồng|167.000 đồng|153.600 đồng|Tháng đầu 75.000 đồng. Tháng sau 75.000 + 1.800 = 76.800 đồng. Không gộp số điện trước khi tính bậc.
 A|4|22|Event chạy lúc 0 giờ ngày 01/03/2028 để tổng hợp tháng trước. NgayBan là DATETIME. Khoảng lọc nào đúng?|NgayBan >= '2028-02-01' AND NgayBan < '2028-03-01'|NgayBan BETWEEN '2028-02-01' AND '2028-02-29'|NgayBan >= '2028-02-01' AND NgayBan < '2028-02-29'|NgayBan >= '2028-02-01' AND NgayBan <= '2028-03-01'|Năm 2028 có ngày 29/2. Cận trên mở ở đầu tháng 3 lấy đủ mọi thời điểm trong tháng 2 và loại đúng nửa đêm tháng sau.
 C|4|23–31|Lịch r1(A) w1(A) r2(A) r1(B) w2(B) tương đương thứ tự nào theo xung đột?|Chỉ T1 rồi T2|Chỉ T2 rồi T1|Cả hai thứ tự đều được|Không có thứ tự tương đương|w1(A) trước r2(A) và r1(B) trước w2(B) cùng tạo cạnh T1 → T2. Không có cạnh ngược lại.
 D|4|23–31|Lịch r1(A) r2(A) w2(B) w1(C) có A, B, C khác nhau. Có bao nhiêu thứ tự tuần tự tương đương theo xung đột?|2|0|1|4|Hai giao dịch chỉ cùng đọc A. Các lần ghi ở mục riêng nên không có cạnh ưu tiên. Cả T1 trước và T2 trước đều hợp lệ.
@@ -93,7 +102,7 @@ D|8|11–14|Với quan hệ R(A,B,C), biểu thức π[A](π[A,B](R)) rút gọn
 B|8|12–14|Một sinh viên chỉ học ngành HTTT nhưng DTB = 6. Điều kiện Nganh = 'HTTT' OR DTB > 7 nhận dòng này. Nếu tách thành hai phép chọn liên tiếp thì sao?|Dòng bị loại, phép biến đổi sai|Dòng vẫn được giữ vì thỏa một điều kiện|Dòng xuất hiện hai lần|Hệ quản trị tự đổi lại thành OR|Hai phép chọn liên tiếp tương đương AND. Dòng ví dụ là phản ví dụ trực tiếp cho cách tách OR này.
 C|8|15–17|Trong R JOIN S ON R.K = S.K, vị từ nào không thể kiểm tra chỉ bằng dữ liệu một nhánh khi chưa biết gì thêm?|R.Gia > S.HanMuc|R.Gia > 100|S.HanMuc IS NULL|R.K = 7|So sánh giá với hạn mức đòi hỏi giá trị từ cả hai bảng. Ba điều kiện còn lại chỉ tham chiếu một nhánh.
 A|8|15–18|Khi đổi (R ⋈ S) ⋈ T thành R ⋈ (S ⋈ T) với các phép nối trong, cần bảo đảm điều gì?|Giữ đủ điều kiện nối và chỉ xét khi đã có các cột liên quan|Bỏ điều kiện giữa R và S|Mọi bảng phải có cùng số dòng|Tự động thêm DISTINCT|Tính kết hợp cho phép đổi cách nhóm khi các điều kiện được bảo toàn. Chi phí trung gian của hai cách có thể khác nhau.
-B|8|18|Theo luật De Morgan, NOT (Gia > 100 AND Ton = 0) tương đương điều kiện nào?|Gia <= 100 OR Ton <> 0|Gia <= 100 AND Ton <> 0|Gia > 100 OR Ton = 0|Gia < 100 OR Ton = 0|Phủ định AND thành OR và phủ định từng mệnh đề. Giá đúng 100 thuộc nhánh Gia <= 100.
+B|8|18|Khi viết lại truy vấn trên bảng HangHoa, điều kiện nào thay được WHERE NOT (Gia > 100 AND Ton = 0) mà vẫn giữ nguyên các dòng trả về?|Gia <= 100 OR Ton <> 0|Gia <= 100 AND Ton <> 0|Gia > 100 OR Ton = 0|Gia < 100 OR Ton = 0|Theo luật De Morgan, phủ định AND thành OR và phủ định từng mệnh đề. Giá đúng 100 thuộc nhánh Gia <= 100.
 C|8|18–19|R và S cùng lược đồ. Biểu thức σ[p](R ∪ S) tương đương biểu thức nào với vị từ p xác định trên cả hai bảng?|σ[p](R) ∪ σ[p](S)|σ[p](R) ∪ S|R ∪ σ[p](S)|σ[p](R) ∩ σ[p](S)|Phép chọn phân phối qua hợp. Chỉ lọc một phía có thể giữ lại dòng sai từ phía kia.
 A|8|19–22|R có 2.000 dòng, S có 300 dòng. Lọc riêng R còn 5%. Nếu thực sự tạo tích sau lọc, có bao nhiêu cặp trước kiểm tra điều kiện nối?|30.000|600.000|100|15.000|R còn 100 dòng. Tích có 100 × 300 = 30.000 cặp. Đây là kích thước tích giả định, chưa phải số dòng kết quả JOIN.
 D|8|19–24|Một kết quả trung gian 50.000 dòng giảm từ 120 xuống 40 byte mỗi dòng nhờ chiếu sớm. Bỏ qua chi phí phụ, tiết kiệm bao nhiêu byte?|4.000.000|2.000.000|6.000.000|80.000|Mỗi dòng bớt 80 byte. Nhân 50.000 được 4.000.000 byte. Phải giữ các khóa còn cần cho phép nối.
@@ -103,18 +112,18 @@ for(const line of additionalQuestions.split('\n')){
   const [letter,ch,slides,title,correct,...options]=line.split('|')
   const explanation=options.pop(),key='ABCD'.indexOf(letter)
   options.splice(key,0,correct)
-  questions.push({id:questions.length,ch,slides,title,options,key,explanation})
+  questions.push({id:allocateQuestionId(),ch,slides,title,options,key,explanation})
 }
 
 // Giữ nguyên thứ tự lưu trữ. Cột đầu chỉ vị trí đặt đáp án đúng.
 // Chữ cái, chương, slide, chủ đề, đề, đáp án đúng, ba phương án nhiễu, giải thích.
-const latestQuestionStart=questions.length
+const latestQuestionStart=nextQuestionId
 const slidePractice=`B|3|11–12|proc|P4 được tạo bằng CREATE PROCEDURE P4() và trả một bảng thống kê. Cách nào gọi đúng P4 theo slide?|CALL P4()|SELECT P4()|CALL P4(@bang)|OPEN P4|P4 không nhận tham số. Bảng do SELECT trong thân thủ tục trả ra không phải là một tham số OUT, nên không truyền thêm @bang.
 D|3|16|local|Phiên A đặt @tong = 12 rồi gọi thủ tục chỉ khai báo biến cục bộ tong DEFAULT 3. Thủ tục kết thúc mà không gán @tong. SELECT @tong trong A trả gì?|12|3|0|NULL|Hai tên tong và @tong chỉ hai biến khác nhau. Biến cục bộ hết phạm vi khi rời khối còn biến phiên @tong vẫn giữ 12 đến khi bị gán lại hoặc kết thúc phiên.
 A|3|17–18|param|Thủ tục khai báo Dem(p_ma INT, OUT n INT). Nếu bỏ từ khóa chỉ chiều trước p_ma thì p_ma có vai trò nào?|IN, nhận mã từ nơi gọi|OUT, trả mã mới|INOUT, tự ghi mã về nơi gọi|Biến phiên dùng chung giữa các lần gọi|IN là chiều mặc định. Chỉ n được khai báo OUT để trả kết quả. Vì vậy có thể gọi CALL Dem(7, @n).
 C|3|28|branch|GetCustomerLevel xét lần lượt creditlim > 50000, creditlim >= 10000, creditlim < 10000 để gán PLATINUM, GOLD, SILVER. Hạn mức đúng 50000 nhận hạng nào?|GOLD|PLATINUM|SILVER|Không nhánh nào khớp|50000 không lớn hơn chính nó nên nhánh đầu sai. Điều kiện thứ hai đúng vì 50000 ≥ 10000. Nếu đổi > thành >= ở nhánh đầu thì kết quả mới là PLATINUM.
 B|3|29–30|cases|CASE customerCountry gán 2 ngày cho USA, 3 ngày cho Canada, các nước còn lại 5 ngày. Nếu customerCountry là France thì câu lệnh chạy nhánh nào?|ELSE, giao trong 5 ngày|WHEN đầu, giao trong 2 ngày|WHEN cuối, giao trong 3 ngày|Bỏ cả khối mà không gán|CASE đơn so France lần lượt với USA và Canada. Không giá trị nào bằng France nên ELSE cung cấp thời hạn mặc định.
-A|3|34–37|loops|Ban đầu x = 5. Đoạn A dùng WHILE x < 5, đoạn B dùng REPEAT đến khi x >= 5. Mỗi đoạn tăng x thêm 2 trong thân và chạy độc lập. Kết quả (A, B) là gì?|(5, 7)|(7, 7)|(5, 5)|(7, 5)|A kiểm tra 5 < 5 trước nên không chạy. B tăng x thành 7 rồi mới kiểm tra 7 >= 5 và dừng ngay.
+A|3|34–37|loops|Hai thủ tục MySQL cùng khởi tạo x = 5. Đoạn A dùng WHILE x < 5, đoạn B dùng REPEAT đến khi x >= 5. Mỗi đoạn tăng x thêm 2 trong thân và chạy độc lập. Kết quả (A, B) là gì?|(5, 7)|(7, 7)|(5, 5)|(7, 5)|A kiểm tra 5 < 5 trước nên không chạy. B tăng x thành 7 rồi mới kiểm tra 7 >= 5 và dừng ngay.
 D|3|40–42|fn|Hàm get_max(d1, d2) tìm MAX(SoLuong * DonGia) trong khoảng ngày. Hai dòng trong khoảng có (số lượng, đơn giá) là (3, 40) và (5, 30). Hàm trả gì?|150|270|200|120|Tính thành tiền từng dòng trước, được 120 và 150. MAX lấy giá trị lớn nhất. 270 là tổng, còn 200 ghép số lượng và đơn giá từ hai dòng khác nhau.
 C|3|49–50|cursor|Đã mở con trỏ c. Hai lệnh FETCH c INTO a rồi FETCH NEXT FROM c INTO b chạy liên tiếp trên dãy 4, 9, 15. Cặp (a, b) bằng bao nhiêu?|(4, 9)|(4, 4)|(9, 15)|(4, 15)|NEXT FROM là phần tùy chọn. Mỗi FETCH thành công lấy một dòng rồi tiến tới dòng kế, nên lần hai lấy 9 mà không bỏ qua dòng nào.
 A|3|51|cursor|Vòng lặp ở slide 51 lấy một dòng từ mỗi con trỏ, dùng chung cờ done và kiểm tra sau cả hai FETCH. Nếu cur1 có 5 dòng, cur2 có 3 dòng thì xử lý được mấy cặp?|3|4|5|8|Ba lượt đầu đều lấy đủ hai dòng. Lượt thứ tư, cur2 hết dòng khiến NOT FOUND bật cờ done. LEAVE chạy trước phần xử lý nên dòng thứ tư của cur1 không tạo thành cặp.
@@ -143,5 +152,5 @@ for(const line of slidePractice.split('\n')){
   const [letter,ch,slides,topic,title,correct,...options]=line.split('|')
   const explanation=options.pop(),key='ABCD'.indexOf(letter)
   options.splice(key,0,correct)
-  questions.push({id:questions.length,ch,slides,topic,title,options,key,explanation})
+  questions.push({id:allocateQuestionId(),ch,slides,topic,title,options,key,explanation})
 }
