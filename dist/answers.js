@@ -177,7 +177,6 @@ Tiền tháng = tổng tiền từng bậc`],
     → Tối ưu → Sinh mã → Thực thi → Kết quả`],
  proj:['Phép chiếu π · Phép chọn σ|Chiếu giữ các cột cần dùng. Chọn giữ các dòng thỏa điều kiện. Đọc cây từ bảng ở lá lên gốc, hoặc đọc biểu thức từ trong ra ngoài.',
  `π[Ten](σ[DTB ≥ 8](SV))
-SELECT Ten FROM SV WHERE DTB >= 8;
 
 π[A](π[A,B](R)) = π[A](R)`],
  filter:['Vị từ · Predicate|Điều kiện dùng để xét từng dòng. AND đòi hỏi cả hai điều kiện đúng nên có thể lọc nối tiếp. OR chỉ cần một điều kiện đúng.',
@@ -187,14 +186,10 @@ NOT (p OR q) = (NOT p) AND (NOT q)`],
  join:['Tích Đề-các × · Nối trong ⋈|Tích ghép mỗi dòng bên trái với mọi dòng bên phải. INNER JOIN chỉ giữ cặp thỏa điều kiện ON. Phải giữ các cột dùng để nối cho đến khi nối xong.',
  'Đẩy phép chọn|Lọc sớm trên từng bảng giúp giảm số dòng tham gia nối. Điều kiện cần cột từ cả hai bảng chỉ xét được khi đã có đủ cột.',
  `σ[R.C = S.C](R × S) = R ⋈[R.C = S.C] S
-SELECT * FROM R INNER JOIN S ON R.C = S.C;
 
 σ[p(R)](R ⋈ S) = σ[p(R)](R) ⋈ S`],
  union:['Hợp ∪ · UNION|Gộp hai kết quả có cấu trúc tương thích và loại dòng trùng. Nếu cùng điều kiện áp dụng được cho cả hai nhánh, có thể lọc mỗi nhánh trước khi hợp.',
- `σ[p](R ∪ S) = σ[p](R) ∪ σ[p](S)
-SELECT A FROM R WHERE <p>
-UNION
-SELECT A FROM S WHERE <p>;`],
+ `σ[p](R ∪ S) = σ[p](R) ∪ σ[p](S)`],
  cost:['I/O · CPU|I/O là thao tác đọc và ghi dữ liệu. CPU là bộ xử lý thực hiện so sánh, tính toán và các thao tác khác. Cần quy về cùng đơn vị trước khi cộng chi phí.',
  `Chi phí I/O = số khối đọc × giá đọc + số khối ghi × giá ghi
 Dung lượng dữ liệu = số dòng × số byte mỗi dòng`],
@@ -277,50 +272,18 @@ function glossary(lines,label){
   return `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`
  }).join('')}</dl></section>`
 }
-const answerExamples={
- 2:'CALL P5(12);',
- 4:`DELIMITER $$
-CREATE PROCEDURE DemSV(IN p_lop VARCHAR(20), OUT p_dem INT)
-BEGIN
-  SELECT COUNT(*) INTO p_dem FROM SinhVien WHERE MaLop = p_lop;
-END$$
-DELIMITER ;
-CALL DemSV('A1', @n);
-SELECT @n;`,
- 5:`DELIMITER $$
-CREATE PROCEDURE P(INOUT a INT)
-BEGIN
-  SET a = a + 3;
-END$$
-DELIMITER ;
-SET @x = 8;
-CALL P(@x);
-SELECT @x;`,
- 43:'SELECT COALESCE(SUM(b.Tien), 0) FROM BanHang b WHERE b.MaNV = p_ma;',
- 55:'DECLARE CONTINUE HANDLER FOR 1062 SET loi = 1;',
- 71:`DECLARE EXIT HANDLER FOR SQLEXCEPTION
-BEGIN
-  ROLLBACK;
-  RESIGNAL;
-END;`,
- 73:'RELEASE SAVEPOINT <tên>;'
-}
-function patternFor(key,id){
- const sample=[studyTopics[key].at(-1),answerExamples[id]].filter(Boolean).join('\n\n')
- const formula='avg reads rw graph bill parse proj filter join union cost plan'.split(' ').includes(key)
- const label=formula?'Quy tắc và cách tính':'Cú pháp và ví dụ'
- return `<details class="pattern"><summary>${label} ${ico('down')}</summary>
- ${!formula&&sample.includes('<')?'<p>Thay phần trong &lt; &gt; bằng nội dung của bài. [ ] đánh dấu phần tùy chọn. Dấu | phân cách các lựa chọn.</p>':''}
- ${code(sample,formula?'Cách áp dụng':'Mẫu MySQL')}</details>`
+const calculationTopics=new Set('avg reads rw graph bill parse proj filter join union cost plan'.split(' '))
+function calculationGuide(key){
+ if(!calculationTopics.has(key))return ''
+ const rule=studyTopics[key].at(-1)
+ return `<details class="pattern"><summary>Quy tắc và cách tính ${ico('down')}</summary>${code(rule,'Cách áp dụng')}</details>`
 }
 function answerPanel(q,choice){
  const key=topicById[q.id], ok=choice===q.key
  const extension=['graph','sum'].includes(key)||[28,45,51,55,66,71,73].includes(q.id)
- const syntax=quizSyntax[key]
- return (syntax?syntaxFirst(syntax):patternFor(key,q.id).replace('<details ','<details open '))
-  +hint(q.explanation,(ok?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key]+' · '+esc(q.options[q.key]),ok)
+ return hint(q.explanation,(ok?'Chính xác':'Chưa đúng')+' · Đáp án '+ 'ABCD'[q.key]+' · '+esc(q.options[q.key]),ok)
   +glossary([...studyTopics[key].slice(0,-1),extraTerms[q.id]],extension?'Kiến thức bổ sung cho câu vận dụng':'Thuật ngữ trong câu')
-  +(syntax && (answerExamples[q.id] || ['param','sum','cursor','date','join','union'].includes(key))?patternFor(key,q.id):'')
+  +calculationGuide(key)
 }
 function essayKnowledge(i){
  const key=essayTopics[i]

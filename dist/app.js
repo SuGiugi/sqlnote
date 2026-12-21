@@ -185,7 +185,7 @@ function essayPage(){
  <details open><summary>Hướng giải ${ico('down')}</summary><ol>${steps.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
  <h3><label for="draft">Bài làm của bạn</label></h3><textarea id="draft" spellcheck="false" placeholder="-- Viết truy vấn MySQL tại đây..."></textarea>
  <small>Nháp lưu trên trình duyệt này. Trang không thực thi SQL.</small>
- <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${syntaxFirst(essaySyntax[essay])}${essayKnowledge(essay)}${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
+ <details class="solution"><summary>Lời giải mẫu ${ico('down')}</summary>${essayKnowledge(essay)}${tree?code(tree,'Cây ban đầu và sau tối ưu'):''}${code(sql)}${hint(test,'Tự kiểm tra',true)}</details>
  <div class="foot"><button class="secondary" data-essay="${list[index-1]??essay}" ${index?'':'disabled'}>Bài trước</button><button class="primary" data-essay="${list[(index+1)%list.length]}">${index===list.length-1?'Về bài đầu':'Bài tiếp theo'}</button></div></section></div>`
  $('#draft').value=read('draft'+essay,'')
  $('#draft').oninput=e=>put('draft'+essay,e.target.value)

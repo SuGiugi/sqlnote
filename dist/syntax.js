@@ -1,4 +1,4 @@
-// Mẫu khái quát từ slide và ví dụ trong từng mục. Dùng chung ở cả ba trang.
+// Mẫu khái quát từ slide và ví dụ trong từng mục. Chỉ hiển thị ở Tổng ôn.
 const syntaxCards = {
  'n0-0':[`SHOW DATABASES;
 USE <tên CSDL>;
@@ -270,17 +270,17 @@ port=<cổng máy chủ>
 
 [client]
 port=<cổng kết nối>`,'Cổng|Dùng cùng số cổng cho máy chủ và ứng dụng khách kết nối trực tiếp. Hai tên trong ngoặc vuông là tên nhóm cấu hình.'],
- 'exists':[`SELECT <cột> FROM <bảng ngoài>
-WHERE [NOT] EXISTS (
-  SELECT 1 FROM <bảng trong>
-  WHERE <điều kiện liên kết>
-);`,'EXISTS|Chọn EXISTS để giữ dòng có ít nhất một kết quả liên quan. Thêm NOT khi cần tìm dòng chưa có kết quả tương ứng.'],
  'limit':[`SELECT <cột> FROM <bảng>
 ORDER BY <tiêu chí> [ASC | DESC]
 LIMIT <số dòng>;`,'Xếp hạng|Chọn DESC để lấy giá trị cao nhất trước hoặc ASC để lấy thấp nhất. LIMIT giới hạn số dòng sau khi xếp hạng.']
 }
 const symbolCards=new Set(['n4-3','n5-1','n5-2'])
+const relatedTemplates={'n0-3':'config','n2-0':'labJoin','n2-3':'limit','n3-0':'labRoutine','n3-7':'labView'}
 function syntaxFirst(id){
+ const related=relatedTemplates[id]
+ return syntaxCard(id)+(related?`<details class="pattern"><summary>Mẫu liên quan trong Lab ${ico('down')}</summary>${syntaxCard(related)}</details>`:'')
+}
+function syntaxCard(id){
  const [sample,...rows]=syntaxCards[id]
  const symbolic=symbolCards.has(id)
  const label=symbolic?'Mẫu ký hiệu':id==='config'?'Mẫu cấu hình':'Mẫu cú pháp'
@@ -293,6 +293,3 @@ function syntaxFirst(id){
   return `<div><dt>${esc(name)}</dt><dd>${esc(body)}</dd></div>`
  }).join('')}</dl></section>`
 }
-const essaySyntax='n3-params n3-4 n3-5 n3-7 n3-4 n3-8 n4-4 n2-3 n3-8 n4-3 n5-2 n5-3 n5-3 n3-params n3-3 n3-2 n3-6 n3-7 n4-4 n4-3 n4-5 n4-2 n2-0 n2-1 n5-4 config n1-4 n2-0 n2-4 limit n2-3 exists n3-0 n3-4 exists n3-5 n3-7 n3-7 n2-5 n2-5 n2-5'.split(' ')
-const quizSyntax={proc:'n3-0',param:'n3-params',local:'n3-1',sum:'n2-3',branch:'n3-if',cases:'n3-2',loops:'n3-3',fn:'n3-4',cursor:'n3-5',handler:'n3-6',trigger:'n3-7',event:'n3-8',acid:'n4-0',level:'n4-2',save:'n4-5',lock:'n4-6',txn:'n4-0',date:'n3-8',union:'n2-1',join:'n2-0'}
-

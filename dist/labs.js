@@ -285,7 +285,6 @@ function labPage(){
  ].map(([q,path,why])=>`<details><summary>${q}${ico('down',16)}</summary><strong class="blue">${path}</strong><p>${why}</p></details>`).join('')}
  <dialog id="schemaModal"><div class="title"><strong>Sakila</strong><div class="tools"><button data-zoom="100">Vừa khung</button><button data-zoom="200">2×</button><button data-zoom="400">4×</button><button id="hideSchema" aria-label="Đóng">${ico('x')}</button></div></div><div class="schema">${schema}</div></dialog>`:
  `<strong class="blue">Lab 0${k}</strong><h2>${labs[k-1][1]}</h2><small>${labs[k-1][0]}.pdf</small>
- ${syntaxFirst([null,'config','labJoin','labRoutine','labView'][k])}
  <h3>${labs[k-1][2]}</h3><p>${labs[k-1][4]}</p>
  ${k===1?code('[mysqld]\nport=3307\n\n[client]\nport=3307','my.cnf / my.ini'):`<strong class="blue">${labs[k-1][3]}</strong>${code(['','','SELECT r.rental_id, i.inventory_id, i.store_id, f.title\nFROM rental r JOIN inventory i USING(inventory_id)\nJOIN film f USING(film_id) LIMIT 5;','SHOW PROCEDURE STATUS WHERE Db = DATABASE();\nSHOW FUNCTION STATUS WHERE Db = DATABASE();','SHOW TRIGGERS;\nSHOW CREATE VIEW customer_list;'][k])}`}
  <h3>Bài tự luận theo đề</h3>
